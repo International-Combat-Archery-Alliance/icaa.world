@@ -459,7 +459,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 standings remain visible from the completed games.
               </p>
               <p className="text-muted-foreground">
-                There is no unfinalize action in this branch.
+                Finalization is currently permanent; the event cannot be
+                reopened after this.
               </p>
             </div>
           </div>
@@ -574,8 +575,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Finalize event?</AlertDialogTitle>
             <AlertDialogDescription>
-              Finalizing locks the schedule and results for this event. There is
-              currently no unfinalize path in this branch. Continue?
+              Finalizing locks the schedule and results for this event. The
+              event cannot be reopened yet. Continue?
             </AlertDialogDescription>
           </AlertDialogHeader>
           {finalizeError !== null ? (
