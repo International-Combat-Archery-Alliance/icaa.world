@@ -1,7 +1,13 @@
 import { Trophy } from 'lucide-react';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   liveRevalidateInterval,
@@ -21,6 +27,7 @@ import {
   sideLabel,
 } from '@/lib/bracket';
 import { cn } from '@/lib/utils';
+import { matchFormatLabel, matchFormatTitle } from '@/lib/matchFormat';
 
 interface EventBracketCardProps {
   eventId: string;
@@ -51,6 +58,7 @@ function GameCell({
       : null;
   const bye = isByeGame(game);
   const live = game.status === 'IN_PROGRESS';
+  const formatLabel = matchFormatLabel(game.matchFormat);
 
   return (
     <div className="bg-card rounded-lg border p-3 shadow-sm">
@@ -72,6 +80,14 @@ function GameCell({
           <Badge variant="outline">Cancelled</Badge>
         ) : null}
       </div>
+      {formatLabel ? (
+        <p
+          className="text-muted-foreground mb-2 text-[11px]"
+          title={matchFormatTitle(game.matchFormat)}
+        >
+          {formatLabel}
+        </p>
+      ) : null}
       <div className="space-y-1.5">
         {(['sideA', 'sideB'] as const).map((key) => {
           const side = game[key];
@@ -161,11 +177,6 @@ function PlacementList({
                 {row.placement}. {row.teamName ?? 'TBD'}
               </span>
             </span>
-            {row.qualifyingRank != null && row.qualifyingRank > 0 ? (
-              <span className="text-muted-foreground shrink-0 text-xs">
-                Qualifying rank {row.qualifyingRank}
-              </span>
-            ) : null}
           </li>
         ))}
       </ul>
@@ -219,6 +230,9 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-primary">Playoffs</CardTitle>
+        <CardDescription>
+          Single-elimination bracket seeded from the qualifying standings.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {champion ? (

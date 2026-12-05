@@ -594,7 +594,9 @@ function EventDetailsTemplate({ event }: { event: Event }) {
         {isLegacyScheduleEvent ? (
           <Card className="h-full">
             <CardHeader>
-              <CardTitle className="text-primary">Standings</CardTitle>
+              <CardTitle className="text-primary">
+                Qualifying Standings
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {isBostonPlayInEvent ? (

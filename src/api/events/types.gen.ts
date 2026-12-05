@@ -157,6 +157,24 @@ export type PlayoffType = 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION';
 
 export type GameFormat = 'ROUND_ROBIN' | 'SWISS';
 
+/**
+ * Optional display-oriented match rules for a single game. The server stores and returns them but does not enforce them yet. Use notes for rules that do not fit the structured fields.
+ */
+export type MatchFormat = {
+    /**
+     * Points needed to win, if the match has a score target.
+     */
+    targetScore?: number | null;
+    /**
+     * Maximum match duration in seconds, if the match is time-capped.
+     */
+    timeLimitSeconds?: number | null;
+    /**
+     * Free-text clarification, such as how a time-limit tie is resolved.
+     */
+    notes?: string | null;
+};
+
 export type GameSide = {
     teamId?: string | null;
     teamName?: string | null;
@@ -213,12 +231,17 @@ export type Game = {
      */
     prevBOutcome?: GameFeedOutcome | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
     startTime?: string | null;
     readonly version: number;
 };
 
 export type GenerateRequest = {
     format: GameFormat;
+    /**
+     * Optional match rules applied to every generated game.
+     */
+    matchFormat?: MatchFormat | null;
     /**
      * Double round robin with swapped sides (ROUND_ROBIN only).
      */
@@ -240,6 +263,7 @@ export type GameScheduleRequest = {
     sideB: GameSideInput;
     startTime?: string | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
     /**
      * Expected game version for optimistic concurrency.
      */
@@ -253,6 +277,7 @@ export type CreateGameRequest = {
     sideB: GameSideInput;
     startTime?: string | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
 };
 
 export type GameResultRequest = {
@@ -272,6 +297,10 @@ export type PlayoffGenerateRequest = {
      * Number of qualified teams to seed, between 3 and 16. Defaults to every non-DNS team, but a field larger than 16 requires an explicit value. Must not exceed the available qualified field.
      */
     numTeams?: number;
+    /**
+     * Optional match rules applied to every generated playoff game.
+     */
+    matchFormat?: MatchFormat | null;
 };
 
 export type PlayoffPlacement = {
