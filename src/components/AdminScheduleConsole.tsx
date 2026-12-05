@@ -95,6 +95,12 @@ const RESULT_STATUS_LABELS: Record<(typeof RESULT_STATUSES)[number], string> = {
 };
 
 const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
+const RESOLVED_PLAYOFF_STATUSES = new Set([
+  'COMPLETED',
+  'FORFEIT',
+  'DOUBLE_FORFEIT',
+  'BYE',
+]);
 
 const EVENT_STATUS_LABELS: Record<string, string> = {
   OPENED: 'Opened',
@@ -346,9 +352,12 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     );
   }, [savedPlayoffFieldSize]);
   const totalGames = gamesData?.games.length ?? 0;
-  const unresolvedGames = (gamesData?.games ?? []).filter(
-    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
-  ).length;
+  const unresolvedGames = (gamesData?.games ?? []).filter((game) => {
+    if (game.phase === 'PLAYOFF') {
+      return !RESOLVED_PLAYOFF_STATUSES.has(game.status);
+    }
+    return game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS';
+  }).length;
   const canFinalize =
     currentEvent !== undefined &&
     !isFinalized &&

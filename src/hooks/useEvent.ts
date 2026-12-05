@@ -265,21 +265,12 @@ export function useGenerateSchedule() {
 }
 
 export function useGeneratePlayoffs() {
-  const tanstackClient = useQueryClient();
+  const invalidateSchedule = useInvalidateEventSchedule();
 
   return useMutation({
     ...postEventsV1EventIdPlayoffsGenerateMutation(),
     onSuccess: (_data, variables) => {
-      const eventId = variables.path.eventId;
-      void tanstackClient.invalidateQueries({
-        queryKey: getEventsV1EventIdGamesQueryKey({ path: { eventId } }),
-      });
-      void tanstackClient.invalidateQueries({
-        queryKey: getEventsV1EventIdStandingsQueryKey({ path: { eventId } }),
-      });
-      void tanstackClient.invalidateQueries({
-        queryKey: getEventsV1EventIdBracketQueryKey({ path: { eventId } }),
-      });
+      invalidateSchedule(variables.path.eventId);
     },
   });
 }

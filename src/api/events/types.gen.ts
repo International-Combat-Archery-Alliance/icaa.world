@@ -184,6 +184,10 @@ export type GameSide = {
     teamName?: string | null;
     isBye?: boolean;
     /**
+     * The team's original playoff seed, carried through advancement.
+     */
+    readonly seed?: number | null;
+    /**
      * The feeder game that auto-filled this side, if any.
      */
     readonly advancedFromGameId?: string | null;

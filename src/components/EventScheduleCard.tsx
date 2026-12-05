@@ -120,7 +120,7 @@ function EventScheduleCard({
                             colSpan={4}
                             className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
                           >
-                            {roundLabel(group)}
+                            {roundLabel(group, allGames)}
                             {scheduleFormatSummary === 'Mixed match formats' &&
                             formatSummary
                               ? ` · ${formatSummary}`
@@ -193,7 +193,7 @@ function EventScheduleCard({
                 return (
                   <section key={group.key}>
                     <h3 className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-                      {roundLabel(group)}
+                      {roundLabel(group, allGames)}
                       {scheduleFormatSummary === 'Mixed match formats' &&
                       formatSummary
                         ? ` · ${formatSummary}`
