@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
-import { TeamColorChip } from '@/components/TeamColorChip';
+import { TeamColorDot } from '@/components/TeamColorDot';
 
 interface EventScheduleCardProps {
   eventId: string;
@@ -150,7 +150,7 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-2">
-                            <TeamColorChip
+                            <TeamColorDot
                               colors={teamColors.get(game.sideA.teamId ?? '')}
                             />
                             <span
@@ -166,7 +166,7 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-2">
-                            <TeamColorChip
+                            <TeamColorDot
                               colors={teamColors.get(game.sideB.teamId ?? '')}
                             />
                             <span
