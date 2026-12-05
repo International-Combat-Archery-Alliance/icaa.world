@@ -52,7 +52,7 @@ function EventStandingsCard({
             <TableBody>
               {(data?.standings ?? []).map((row) => (
                 <TableRow key={row.teamId}>
-                  <TableCell>{row.dns ? '–' : row.rank}</TableCell>
+                  <TableCell>{row.dns ? '–' : row.qualifyingRank}</TableCell>
                   <TableCell>{row.teamName}</TableCell>
                   <TableCell>
                     {row.wins}-{row.losses}

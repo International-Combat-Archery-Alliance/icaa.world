@@ -179,7 +179,10 @@ export function useGenerateSchedule() {
 export function useUpdateGameScore() {
   const client = useEventQueryClient();
 
-  return client.useMutation('put', '/events/v1/{eventId}/games/{gameId}');
+  return client.useMutation(
+    'put',
+    '/events/v1/{eventId}/games/{gameNo}/result',
+  );
 }
 
 export function useInvalidateEventSchedule() {

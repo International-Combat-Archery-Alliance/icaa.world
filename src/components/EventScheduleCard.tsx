@@ -44,22 +44,24 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
         ) : !hasSchedule ? (
           <p>No schedule yet</p>
         ) : (
-          <Table>
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-center">Game</TableHead>
+                <TableHead className="w-10 text-center">Game</TableHead>
                 <TableHead className="text-center">Home</TableHead>
-                <TableHead colSpan={2} className="text-center">
-                  Score
-                </TableHead>
+                <TableHead className="w-8 text-center">A</TableHead>
+                <TableHead className="w-8 text-center">B</TableHead>
                 <TableHead className="text-center">Away</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {games.map((game, index) => (
-                <TableRow key={game.id ?? index}>
-                  <TableCell className="text-center">{index + 1}</TableCell>
-                  <TableCell className="text-center">
+              {games.map((game) => (
+                <TableRow key={game.gameNo}>
+                  <TableCell className="text-center">{game.gameNo}</TableCell>
+                  <TableCell
+                    className="truncate text-center"
+                    title={sideLabel(game, 'sideA')}
+                  >
                     {sideLabel(game, 'sideA')}
                   </TableCell>
                   <TableCell className="text-center">
@@ -68,7 +70,10 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                   <TableCell className="text-center">
                     {game.scoreB ?? '–'}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell
+                    className="truncate text-center"
+                    title={sideLabel(game, 'sideB')}
+                  >
                     {sideLabel(game, 'sideB')}
                   </TableCell>
                 </TableRow>

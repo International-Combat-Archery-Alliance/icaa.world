@@ -178,7 +178,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               </TableHeader>
               <TableBody>
                 {(gamesData?.games ?? []).map((game) => (
-                  <ScoreRow key={game.id} eventId={eventId} game={game} />
+                  <ScoreRow key={game.gameNo} eventId={eventId} game={game} />
                 ))}
               </TableBody>
             </Table>
@@ -238,7 +238,7 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
     setSaveError(null);
     updateMutation.mutate(
       {
-        params: { path: { eventId, gameId: game.id! } },
+        params: { path: { eventId, gameNo: game.gameNo } },
         body: {
           status: status as
             | 'SCHEDULED'

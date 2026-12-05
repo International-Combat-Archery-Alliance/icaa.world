@@ -28,6 +28,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/v1/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an event
+         * @description Get one event by id
+         */
+        get: operations["GetEventsV1Id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update an event
+         * @description Update an event by id
+         */
+        patch: operations["PatchEventsV1Id"];
+        trace?: never;
+    };
+    "/events/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List teams
+         * @description Public, name-sorted team directory with cursor pagination.
+         */
+        get: operations["GetEventsV1Teams"];
+        put?: never;
+        /**
+         * Create a new team
+         * @description Admin endpoint to create a new team (rosters stay empty until player-profiles lands)
+         */
+        post: operations["PostEventsV1Teams"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/teams/by-id/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a team
+         * @description Get one team by id. The "by-id" segment is an alternate-lookup segment that avoids the standard library net/http ServeMux ambiguity with the /events/v1/{eventId}/... route family. A two-segment detail route under /events/v1 (e.g. /events/v1/teams/{teamId}) is structurally impossible next to those wildcard-scoped routes: the two patterns overlap on paths such as /events/v1/teams/games and neither is more specific, so ServeMux panics at registration.
+         */
+        get: operations["GetEventsV1TeamsByIdTeamId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/teams/{teamId}/seed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Seed a CONFIRMED participation (MVP admin bypass)
+         * @description MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
+         */
+        post: operations["PostEventsV1EventIdTeamsTeamIdSeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an event schedule
+         * @description Public schedule, QUALIFYING before PLAYOFF with team names joined. Empty until an admin generates it.
+         */
+        get: operations["GetEventsV1EventIdGames"];
+        put?: never;
+        /**
+         * Create a game by hand
+         * @description Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Blocked once the event is FINALIZED.
+         */
+        post: operations["PostEventsV1EventIdGames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/games/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate a schedule from CONFIRMED teams
+         * @description Admin-only generate-then-edit start. Round robin emits the whole schedule; Swiss appends one round (defaults to the next ungenerated round). Replace is per-format: unplayed rows (SCHEDULED, BYE, CANCELLED) are swept and regenerated, while recorded results are preserved. A generated game that would overwrite a recorded result is skipped when it is the same pairing, and refused when it is not. The response is the event's schedule after the write: regenerated games plus preserved result rows, in schedule order (phase, then round, then position).
+         */
+        post: operations["PostEventsV1EventIdGamesGenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/games/{gameNo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit a SCHEDULED game's schedule fields
+         * @description Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Blocked once the event is FINALIZED.
+         */
+        put: operations["PutEventsV1EventIdGamesGameNo"];
+        post?: never;
+        /**
+         * Delete a SCHEDULED game
+         * @description Admin-only. Deletes an unplayed row (SCHEDULED, BYE, or CANCELLED). A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) is never deleted.
+         */
+        delete: operations["DeleteEventsV1EventIdGamesGameNo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/games/{gameNo}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enter a game result
+         * @description Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. Blocked once the event is FINALIZED.
+         */
+        put: operations["PutEventsV1EventIdGamesGameNoResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/standings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get derived standings
+         * @description Public standings derived at read time from COMPLETED/FORFEIT qualifying games. DNS teams trail unranked.
+         */
+        get: operations["GetEventsV1EventIdStandings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign up for an event
+         * @deprecated
+         * @description Deprecated in favor of the payment sign up flow, will be removed in the future.
+         */
+        post: operations["PostEventsV1EventIdRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/v1/{eventId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get all registrations for an event
+         * @description Get all registrations for an event
+         */
+        get: operations["GetEventsV1EventIdRegistrations"];
+        put?: never;
+        /**
+         * Sign up for an event
+         * @description Starts an event sign up flow
+         */
+        post: operations["PostEventsV1EventIdRegistrations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/v1/admin/registrations/{eventId}/{email}/confirm": {
         parameters: {
             query?: never;
@@ -108,299 +349,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/events/v1/teams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a new team
-         * @description Admin endpoint to create a new team (rosters stay empty until player-profiles lands)
-         */
-        post: operations["PostEventsV1Teams"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/teams/{teamId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a team
-         * @description Get one team by id
-         */
-        get: operations["GetEventsV1TeamsTeamId"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/games": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get an event schedule
-         * @description Public schedule, QUALIFYING before PLAYOFF with team names joined. Empty until an admin generates it.
-         */
-        get: operations["GetEventsV1EventIdGames"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/games/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Generate a schedule from CONFIRMED teams
-         * @description Admin-only generate-then-edit start. Round robin emits the whole schedule; Swiss appends one round (defaults to the next unplayed round). Refuses when games exist unless replace is true and no game holds a result.
-         */
-        post: operations["PostEventsV1EventIdGamesGenerate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/games/{gameId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Enter a game score/status
-         * @description Admin score entry. Blocked once the event is FINALIZED (unfinalize first).
-         */
-        put: operations["PutEventsV1EventIdGamesGameId"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign up for an event
-         * @deprecated
-         * @description Deprecated in favor of the payment sign up flow, will be removed in the future.
-         */
-        post: operations["PostEventsV1EventIdRegister"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/registrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get all registrations for an event
-         * @description Get all registrations for an event
-         */
-        get: operations["GetEventsV1EventIdRegistrations"];
-        put?: never;
-        /**
-         * Sign up for an event
-         * @description Starts an event sign up flow
-         */
-        post: operations["PostEventsV1EventIdRegistrations"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/standings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get derived standings
-         * @description Public standings derived at read time from COMPLETED/FORFEIT qualifying games. DNS teams trail unranked.
-         */
-        get: operations["GetEventsV1EventIdStandings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{eventId}/teams/{teamId}/seed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Seed a CONFIRMED participation (MVP admin bypass)
-         * @description MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
-         */
-        post: operations["PostEventsV1EventIdTeamsTeamIdSeed"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/events/v1/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get an event
-         * @description Get one event by id
-         */
-        get: operations["GetEventsV1Id"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update an event
-         * @description Update an event by id
-         */
-        patch: operations["PatchEventsV1Id"];
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Address: {
-            /**
-             * @description City or town
-             * @example Anytown
-             */
-            city: string;
-            /**
-             * @description Country
-             * @example USA
-             */
-            country: string;
-            /**
-             * @description Postal code
-             * @example 90210
-             */
-            postalCode: string;
-            /**
-             * @description State or province
-             * @example CA
-             */
-            state: string;
-            /**
-             * @description Street address
-             * @example 123 Main St
-             */
-            street: string;
-        };
-        Error: {
-            code: components["schemas"]["ErrorCode"];
-            /** @example An unexpected error occurred. */
-            message: string;
-        };
-        /** @enum {string} */
-        ErrorCode: "InternalError" | "LimitOutOfBounds" | "InvalidCursor" | "NotFound" | "EmptyBody" | "InvalidBody" | "AlreadyExists" | "Conflict" | "RegistrationClosed" | "RegistrationUnpaid" | "InputValidationError" | "AuthError" | "CaptchaInvalid";
         Event: {
-            allowedTeamSizeRange: components["schemas"]["Range"];
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly id: string;
+            /** @example 1 */
+            readonly version: number;
+            /** @example ICAA Cup 2025 */
+            name: string;
+            location: components["schemas"]["Location"];
+            /**
+             * @description Time zone of the event. Defaults to UTC if not set.
+             * @example America/New_York
+             */
+            timeZone?: string;
+            /**
+             * Format: date-time
+             * @example 2025-08-19T18:46:53.185Z
+             */
+            startTime: string;
             /**
              * Format: date-time
              * @example 2025-08-19T22:00:00.000Z
              */
             endTime: string;
             /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly id: string;
-            /**
-             * @description A file name that exists in the UI assets to use as the logo.
-             * @example boston-tournament.jpg
-             */
-            imageName?: string;
-            location: components["schemas"]["Location"];
-            /** @example ICAA Cup 2025 */
-            name: string;
-            /**
              * Format: date-time
              * @example 2025-08-17T23:59:59.000Z
              */
             registrationCloseTime: string;
             registrationOptions: components["schemas"]["EventRegistrationOption"][];
+            allowedTeamSizeRange: components["schemas"]["Range"];
+            signUpStats: components["schemas"]["SignUpStats"];
+            status?: components["schemas"]["EventStatus"];
+            /** @description Ordered tiebreak keys for standings and Swiss pairing (D34). Omitted or empty means the default NET, WINS, PF, NAME. */
+            tiebreakers?: components["schemas"]["Tiebreaker"][];
             /** @example https://docs.google.com/document/d/adsffafsafsadfd/view */
             rulesDocLink?: string;
-            signUpStats: components["schemas"]["SignUpStats"];
             /**
-             * Format: date-time
-             * @example 2025-08-19T18:46:53.185Z
+             * @description A file name that exists in the UI assets to use as the logo.
+             * @example boston-tournament.jpg
              */
-            startTime: string;
-            status?: components["schemas"]["EventStatus"];
-            /**
-             * @description Time zone of the event. Defaults to UTC if not set.
-             * @example America/New_York
-             */
-            timeZone?: string;
-            /** @example 1 */
-            readonly version: number;
+            imageName?: string;
+            media?: components["schemas"]["EventMediaItem"][];
         };
-        EventRegistrationOption: {
-            price: components["schemas"]["Money"];
-            registrationType: components["schemas"]["RegistrationType"];
+        /** @enum {string} */
+        EventMediaType: "asset_folder" | "asset_file" | "video" | "external_link";
+        /** @enum {string} */
+        EventMediaDisplayMode: "auto" | "carousel" | "gallery" | "file_list" | "embed" | "link";
+        /** @enum {string} */
+        EventMediaIcon: "youtube" | "twitch" | "google_drive" | "instagram" | "pdf" | "photo_gallery" | "file" | "video" | "external_link";
+        EventMediaItem: {
+            /**
+             * Format: uuid
+             * @description Stable client-generated identity, preserved across edits and reordering.
+             */
+            id: string;
+            type: components["schemas"]["EventMediaType"];
+            /**
+             * @description A canonical assets-api folder path (starts with "/") for asset_folder, otherwise an absolute https URL. HTTP is permitted only for loopback development URLs in local mode.
+             * @example /images/events/boston-2026
+             */
+            source: string;
+            /** @example 2026 Boston Championship Photos */
+            title?: string;
+            /** @example Finals, podium, and behind-the-scenes shots. */
+            description?: string;
+            displayMode?: components["schemas"]["EventMediaDisplayMode"];
+            /** @description Optional preset override; when omitted, the frontend detects an icon automatically. */
+            icon?: components["schemas"]["EventMediaIcon"];
+        };
+        SignUpStats: {
+            /** @example 10 */
+            numTeams: number;
+            /** @example 50 */
+            numRosteredPlayers: number;
+            /** @example 55 */
+            numTotalPlayers: number;
         };
         /**
          * @description Lifecycle state of an event (RFC-0002 §3). Optional in the API; defaults server-side to OPENED.
@@ -409,249 +440,30 @@ export interface components {
          */
         EventStatus: "OPENED" | "IN_PROGRESS" | "FINALIZED";
         /**
-         * @example Intermediate
+         * @description One standings/Swiss comparator key (D34). NET compares score differential, WINS wins, DRAWS draws, PF points for, NAME display name (ascending, final fallback is team ID).
+         * @example NET
          * @enum {string}
          */
-        ExperienceLevel: "Novice" | "Intermediate" | "Advanced";
-        Game: {
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly eventId: string;
-            /**
-             * @example A
-             * @enum {string|null}
-             */
-            forfeitSide?: "A" | "B" | null;
+        Tiebreaker: "NET" | "WINS" | "DRAWS" | "PF" | "NAME";
+        /**
+         * @description Lifecycle state of a team. Set server-side on create; Team.status is readOnly so the create body does not need it and cannot set it.
+         * @example ACTIVE
+         * @enum {string}
+         */
+        TeamStatus: "ACTIVE" | "ARCHIVED";
+        Team: {
             /**
              * Format: uuid
              * @example 00000000-0000-0000-0000-000000000000
              */
             readonly id: string;
-            phase: components["schemas"]["GamePhase"];
-            /** @example 1 */
-            round: number;
-            /** @example 10 */
-            scoreA?: number | null;
-            /** @example 5 */
-            scoreB?: number | null;
-            /** @example 1 */
-            seq: number;
-            sideA: components["schemas"]["GameSide"];
-            sideB: components["schemas"]["GameSide"];
-            status: components["schemas"]["GameStatus"];
             /** @example 1 */
             readonly version: number;
-        };
-        /**
-         * @example ROUND_ROBIN
-         * @enum {string}
-         */
-        GameFormat: "ROUND_ROBIN" | "SWISS";
-        /**
-         * @example QUALIFYING
-         * @enum {string}
-         */
-        GamePhase: "QUALIFYING" | "PLAYOFF";
-        GameSide: {
-            /** @example false */
-            isBye?: boolean;
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            teamId?: string | null;
-            /** @example Boston Renegades */
-            teamName?: string | null;
-        };
-        /**
-         * @example SCHEDULED
-         * @enum {string}
-         */
-        GameStatus: "SCHEDULED" | "COMPLETED" | "FORFEIT" | "DOUBLE_FORFEIT" | "CANCELLED" | "BYE";
-        GenerateRequest: {
-            format: components["schemas"]["GameFormat"];
-            /**
-             * @description Double round robin with swapped sides (ROUND_ROBIN only).
-             * @example false
-             */
-            mirror?: boolean;
-            /**
-             * @description Delete unplayed games before regenerating (ROUND_ROBIN only; Swiss rounds append). Refused when any game holds a result.
-             * @example false
-             */
-            replace?: boolean;
-            /**
-             * @description Swiss round to generate; defaults to the next unplayed round.
-             * @example 2
-             */
-            round?: number;
-        };
-        IndividualRegistration: {
-            /**
-             * Format: email
-             * @example jane.doe@example.com
-             */
-            email: string;
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly eventId: string;
-            experience: components["schemas"]["ExperienceLevel"];
+            /** @example The Fighting Mongooses */
+            name: string;
             /** @example Anytown, USA */
             homeCity: string;
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly id: string;
-            /** @example true */
-            readonly paid: boolean;
-            playerInfo: components["schemas"]["PlayerInfo"];
-            /**
-             * Format: date-time
-             * @example 2025-08-19T18:46:53.185Z
-             */
-            readonly registeredAt: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            registrationType: "ByIndividual";
-            /** @example 1 */
-            readonly version: number;
-        };
-        Location: {
-            address: components["schemas"]["Address"];
-            /** @example Anytown Community Center */
-            name: string;
-        };
-        Money: {
-            /**
-             * @description Minor units of money (i.e. 100 == $1 in USD)
-             * @example 100
-             */
-            amount: number;
-            /**
-             * Format: iso-4217
-             * @example USD
-             */
-            currency: string;
-        };
-        Participation: {
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly eventId: string;
-            /** @example 0 */
-            rosterSizeAtEvent: number;
-            /**
-             * @description Player UUIDs frozen at entry. Empty in the MVP (no player-profiles yet).
-             * @example []
-             */
-            rosterSnapshot: string[];
-            status: components["schemas"]["ParticipationStatus"];
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly teamId: string;
-            /** @example 1 */
-            readonly version: number;
-        };
-        /**
-         * @description Lifecycle state of a team's event entry. Seeded CONFIRMED in the MVP bypass.
-         * @example CONFIRMED
-         * @enum {string}
-         */
-        ParticipationStatus: "REGISTERED" | "CONFIRMED" | "WITHDRAWN" | "DNS";
-        PlayerInfo: {
-            /**
-             * Format: email
-             * @description Optional email for each player
-             * @example player@example.com
-             */
-            email?: string;
-            /** @example Jane */
-            firstName: string;
-            /** @example Doe */
-            lastName: string;
-        };
-        PutGameRequest: {
-            /**
-             * @example A
-             * @enum {string|null}
-             */
-            forfeitSide?: "A" | "B" | null;
-            /** @example 10 */
-            scoreA?: number | null;
-            /** @example 5 */
-            scoreB?: number | null;
-            status: components["schemas"]["GameStatus"];
-            /**
-             * @description Expected game version for optimistic concurrency.
-             * @example 1
-             */
-            version: number;
-        };
-        Range: {
-            /** @example 5 */
-            max: number;
-            /** @example 1 */
-            min: number;
-        };
-        Registration: components["schemas"]["IndividualRegistration"] | components["schemas"]["TeamRegistration"];
-        RegistrationPaymentInfo: {
-            clientSecret: string;
-            /** Format: date-time */
-            expiresAt: string;
-            registration: components["schemas"]["Registration"];
-        };
-        /**
-         * @example ByIndividual
-         * @enum {string}
-         */
-        RegistrationType: "ByIndividual" | "ByTeam";
-        SignUpStats: {
-            /** @example 50 */
-            numRosteredPlayers: number;
-            /** @example 10 */
-            numTeams: number;
-            /** @example 55 */
-            numTotalPlayers: number;
-        };
-        Standing: {
-            /** @example false */
-            dns: boolean;
-            /** @example 5 */
-            gp: number;
-            /** @example 1 */
-            losses: number;
-            /** @example 20 */
-            net: number;
-            /** @example 30 */
-            pa: number;
-            /** @example 50 */
-            pf: number;
-            /**
-             * @description 1-based qualifying order; zero when DNS.
-             * @example 1
-             */
-            rank: number;
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            teamId: string;
-            /** @example Boston Renegades */
-            teamName: string;
-            /** @example 4 */
-            wins: number;
-        };
-        Team: {
+            readonly status: components["schemas"]["TeamStatus"];
             /**
              * Format: uuid
              * @description Player UUID of the captain. Nullable in the MVP; unverified until player-profiles lands.
@@ -663,66 +475,373 @@ export interface components {
              * @example 2025-08-19T18:46:53.185Z
              */
             readonly createdAt?: string;
-            /** @example Anytown, USA */
-            homeCity: string;
-            /**
-             * Format: uuid
-             * @example 00000000-0000-0000-0000-000000000000
-             */
-            readonly id: string;
-            /** @example The Fighting Mongooses */
-            name: string;
-            status: components["schemas"]["TeamStatus"];
             /**
              * Format: date-time
              * @example 2025-08-19T18:46:53.185Z
              */
             readonly updatedAt?: string;
-            /** @example 1 */
-            readonly version: number;
         };
-        TeamRegistration: {
-            /**
-             * Format: email
-             * @example captain@example.com
-             */
-            captainEmail: string;
+        /**
+         * @description Lifecycle state of a team's event entry. Seeded CONFIRMED in the MVP bypass.
+         * @example CONFIRMED
+         * @enum {string}
+         */
+        ParticipationStatus: "REGISTERED" | "CONFIRMED" | "WITHDRAWN" | "DNS";
+        Participation: {
             /**
              * Format: uuid
              * @example 00000000-0000-0000-0000-000000000000
              */
             readonly eventId: string;
-            /** @example Anytown, USA */
-            homeCity: string;
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly teamId: string;
+            status: components["schemas"]["ParticipationStatus"];
+            /**
+             * @description Player UUIDs frozen at entry. Empty in the MVP (no player-profiles yet).
+             * @example []
+             */
+            rosterSnapshot: string[];
+            /** @example 0 */
+            rosterSizeAtEvent: number;
+            /** @example 1 */
+            readonly version: number;
+        };
+        /**
+         * @example QUALIFYING
+         * @enum {string}
+         */
+        GamePhase: "QUALIFYING" | "PLAYOFF";
+        /**
+         * @example SCHEDULED
+         * @enum {string}
+         */
+        GameStatus: "SCHEDULED" | "COMPLETED" | "FORFEIT" | "DOUBLE_FORFEIT" | "CANCELLED" | "BYE";
+        /**
+         * @example ROUND_ROBIN
+         * @enum {string}
+         */
+        GameFormat: "ROUND_ROBIN" | "SWISS";
+        GameSide: {
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            teamId?: string | null;
+            /** @example Boston Renegades */
+            teamName?: string | null;
+            /** @example false */
+            isBye?: boolean;
+        };
+        GameSideInput: {
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            teamId?: string | null;
+        };
+        Game: {
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly eventId: string;
+            /**
+             * @description Per-event, admin-facing game number. Minted from the event's monotonic high-water mark, never renumbered or recycled.
+             * @example 12
+             */
+            readonly gameNo: number;
+            phase: components["schemas"]["GamePhase"];
+            /** @example 1 */
+            round: number;
+            /** @example 1 */
+            seq: number;
+            status: components["schemas"]["GameStatus"];
+            sideA: components["schemas"]["GameSide"];
+            sideB: components["schemas"]["GameSide"];
+            /** @example 10 */
+            scoreA?: number | null;
+            /** @example 5 */
+            scoreB?: number | null;
+            /**
+             * @example A
+             * @enum {string|null}
+             */
+            forfeitSide?: "A" | "B" | null;
+            /** @example Court 2 */
+            notes?: string | null;
+            /**
+             * Format: date-time
+             * @example 2025-08-19T18:46:53.185Z
+             */
+            startTime?: string | null;
+            /** @example 1 */
+            readonly version: number;
+        };
+        GenerateRequest: {
+            format: components["schemas"]["GameFormat"];
+            /**
+             * @description Double round robin with swapped sides (ROUND_ROBIN only).
+             * @example false
+             */
+            mirror?: boolean;
+            /**
+             * @description Swiss round to generate; defaults to the next ungenerated round (maxRound + 1). Without replace it must be exactly maxRound + 1.
+             * @example 2
+             */
+            round?: number;
+            /**
+             * @description Per-format replace. ROUND_ROBIN sweeps unplayed rows, then regenerates around recorded results. SWISS appends by default; replace + round regenerates only that round, preserving its recorded results.
+             * @example false
+             */
+            replace?: boolean;
+        };
+        GameScheduleRequest: {
+            /** @example 1 */
+            round: number;
+            /** @example 1 */
+            seq: number;
+            sideA: components["schemas"]["GameSideInput"];
+            sideB: components["schemas"]["GameSideInput"];
+            /**
+             * Format: date-time
+             * @example 2025-08-19T18:46:53.185Z
+             */
+            startTime?: string | null;
+            /** @example Court 2 */
+            notes?: string | null;
+            /**
+             * @description Expected game version for optimistic concurrency.
+             * @example 1
+             */
+            version: number;
+        };
+        CreateGameRequest: {
+            /** @example 1 */
+            round: number;
+            /** @example 1 */
+            seq: number;
+            sideA: components["schemas"]["GameSideInput"];
+            sideB: components["schemas"]["GameSideInput"];
+            /**
+             * Format: date-time
+             * @example 2025-08-19T18:46:53.185Z
+             */
+            startTime?: string | null;
+            /** @example Court 2 */
+            notes?: string | null;
+        };
+        GameResultRequest: {
+            status: components["schemas"]["GameStatus"];
+            /** @example 10 */
+            scoreA?: number | null;
+            /** @example 5 */
+            scoreB?: number | null;
+            /**
+             * @example A
+             * @enum {string|null}
+             */
+            forfeitSide?: "A" | "B" | null;
+            /**
+             * @description Expected game version for optimistic concurrency.
+             * @example 1
+             */
+            version: number;
+        };
+        Standing: {
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            teamId: string;
+            /** @example Boston Renegades */
+            teamName: string;
+            /** @example 5 */
+            gp: number;
+            /** @example 4 */
+            wins: number;
+            /** @example 0 */
+            draws: number;
+            /** @example 1 */
+            losses: number;
+            /** @example 50 */
+            pf: number;
+            /** @example 30 */
+            pa: number;
+            /** @example 20 */
+            net: number;
+            /**
+             * @description 1-based qualifying order; zero when DNS.
+             * @example 1
+             */
+            qualifyingRank: number;
+            /** @example false */
+            dns: boolean;
+        };
+        Registration: components["schemas"]["IndividualRegistration"] | components["schemas"]["TeamRegistration"];
+        IndividualRegistration: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            registrationType: "ByIndividual";
             /**
              * Format: uuid
              * @example 00000000-0000-0000-0000-000000000000
              */
             readonly id: string;
-            /** @example true */
-            readonly paid: boolean;
-            players: components["schemas"]["PlayerInfo"][];
+            /** @example 1 */
+            readonly version: number;
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly eventId: string;
             /**
              * Format: date-time
              * @example 2025-08-19T18:46:53.185Z
              */
             readonly registeredAt: string;
             /**
+             * Format: email
+             * @example jane.doe@example.com
+             */
+            email: string;
+            /** @example Anytown, USA */
+            homeCity: string;
+            playerInfo: components["schemas"]["PlayerInfo"];
+            experience: components["schemas"]["ExperienceLevel"];
+            /** @example true */
+            readonly paid: boolean;
+        };
+        TeamRegistration: {
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             registrationType: "ByTeam";
-            /** @example The Fighting Mongooses */
-            teamName: string;
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly id: string;
             /** @example 1 */
             readonly version: number;
+            /**
+             * Format: uuid
+             * @example 00000000-0000-0000-0000-000000000000
+             */
+            readonly eventId: string;
+            /**
+             * Format: date-time
+             * @example 2025-08-19T18:46:53.185Z
+             */
+            readonly registeredAt: string;
+            /** @example The Fighting Mongooses */
+            teamName: string;
+            /** @example Anytown, USA */
+            homeCity: string;
+            /**
+             * Format: email
+             * @example captain@example.com
+             */
+            captainEmail: string;
+            players: components["schemas"]["PlayerInfo"][];
+            /** @example true */
+            readonly paid: boolean;
+        };
+        PlayerInfo: {
+            /** @example Jane */
+            firstName: string;
+            /** @example Doe */
+            lastName: string;
+            /**
+             * Format: email
+             * @description Optional email for each player
+             * @example player@example.com
+             */
+            email?: string;
+        };
+        Location: {
+            /** @example Anytown Community Center */
+            name: string;
+            address: components["schemas"]["Address"];
+        };
+        Address: {
+            /**
+             * @description Street address
+             * @example 123 Main St
+             */
+            street: string;
+            /**
+             * @description City or town
+             * @example Anytown
+             */
+            city: string;
+            /**
+             * @description State or province
+             * @example CA
+             */
+            state: string;
+            /**
+             * @description Postal code
+             * @example 90210
+             */
+            postalCode: string;
+            /**
+             * @description Country
+             * @example USA
+             */
+            country: string;
+        };
+        Range: {
+            /** @example 1 */
+            min: number;
+            /** @example 5 */
+            max: number;
+        };
+        Money: {
+            /**
+             * Format: iso-4217
+             * @example USD
+             */
+            currency: string;
+            /**
+             * @description Minor units of money (i.e. 100 == $1 in USD)
+             * @example 100
+             */
+            amount: number;
+        };
+        EventRegistrationOption: {
+            registrationType: components["schemas"]["RegistrationType"];
+            price: components["schemas"]["Money"];
+        };
+        RegistrationPaymentInfo: {
+            clientSecret: string;
+            /** Format: date-time */
+            expiresAt: string;
+            registration: components["schemas"]["Registration"];
         };
         /**
-         * @description Lifecycle state of a team. Set server-side on create; no update endpoint yet.
-         * @example ACTIVE
+         * @example ByIndividual
          * @enum {string}
          */
-        TeamStatus: "ACTIVE" | "ARCHIVED";
+        RegistrationType: "ByIndividual" | "ByTeam";
+        /**
+         * @example Intermediate
+         * @enum {string}
+         */
+        ExperienceLevel: "Novice" | "Intermediate" | "Advanced";
+        /** @enum {string} */
+        ErrorCode: "InternalError" | "LimitOutOfBounds" | "InvalidCursor" | "NotFound" | "EmptyBody" | "InvalidBody" | "AlreadyExists" | "Conflict" | "RegistrationClosed" | "RegistrationUnpaid" | "InputValidationError" | "AuthError" | "CaptchaInvalid";
+        Error: {
+            /** @example InternalError */
+            code: components["schemas"]["ErrorCode"];
+            /** @example An unexpected error occurred. */
+            message: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -753,9 +872,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        data: components["schemas"]["Event"][];
                         /** @example Y29uZ3JhdHMsIHlvdSBmb3VuZCB0aGUgZWFzdGVyIGVnZw== */
                         cursor?: string;
-                        data: components["schemas"]["Event"][];
                         /** @example true */
                         hasNextPage: boolean;
                     };
@@ -824,6 +943,979 @@ export interface operations {
             };
         };
     };
+    GetEventsV1Id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        event: components["schemas"]["Event"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PatchEventsV1Id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Event to be updated */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Event"];
+            };
+        };
+        responses: {
+            /** @description The updated event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        event: components["schemas"]["Event"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Concurrent modification; refetch and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetEventsV1Teams: {
+        parameters: {
+            query?: {
+                /** @description Cursor of where to start from */
+                cursor?: string;
+                /** @description Max amount of teams to fetch */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of teams. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        teams: components["schemas"]["Team"][];
+                        /** @example Y29uZ3JhdHMsIHlvdSBmb3VuZCB0aGUgZWFzdGVyIGVnZw== */
+                        cursor?: string;
+                        /** @example true */
+                        hasNextPage: boolean;
+                    };
+                };
+            };
+            /** @description Bad request, including an invalid cursor. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1Teams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Team to be created */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Team"];
+            };
+        };
+        responses: {
+            /** @description The created team. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Team name is already taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetEventsV1TeamsByIdTeamId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the team */
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        team: components["schemas"]["Team"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1EventIdTeamsTeamIdSeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+                /** @description ID of the team */
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The seeded participation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        participation: components["schemas"]["Participation"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event or team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Team already participates in this event. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetEventsV1EventIdGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        games: components["schemas"]["Game"][];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1EventIdGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /** @description The game to create */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGameRequest"];
+            };
+        };
+        responses: {
+            /** @description The created game. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        game: components["schemas"]["Game"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event FINALIZED, concurrent schedule change, or the round/seq position is already taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1EventIdGamesGenerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Generation request */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description The event's schedule after the write, including preserved result rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        games: components["schemas"]["Game"][];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Generation refused by event or schedule state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PutEventsV1EventIdGamesGameNo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+                /** @description Per-event game number */
+                gameNo: number;
+            };
+            cookie?: never;
+        };
+        /** @description Schedule fields with the expected version */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated game. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        game: components["schemas"]["Game"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event or game not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Game is not SCHEDULED, event FINALIZED, or version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    DeleteEventsV1EventIdGamesGameNo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+                /** @description Per-event game number */
+                gameNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event or game not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Game holds a result, event FINALIZED, or concurrent schedule change. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PutEventsV1EventIdGamesGameNoResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+                /** @description Per-event game number */
+                gameNo: number;
+            };
+            cookie?: never;
+        };
+        /** @description The full result with the expected version */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameResultRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated game. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        game: components["schemas"]["Game"];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event or game not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event FINALIZED or version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetEventsV1EventIdStandings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The standings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        standings: components["schemas"]["Standing"][];
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1EventIdRegister: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cloudflare turnstile CAPTCHA */
+                "cf-turnstile-response": string;
+            };
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Registration to be created */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description The created registration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        registration: components["schemas"]["Registration"];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed to register. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event is not found to register with */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Someone is already signed up under this email */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetEventsV1EventIdRegistrations: {
+        parameters: {
+            query?: {
+                /** @description Cursor of where to start from */
+                cursor?: string;
+                /** @description Max amount of registrations to fetch */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A list of registrations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Registration"][];
+                        /** @example 54321 */
+                        cursor?: string;
+                        /** @example true */
+                        hasNextPage: boolean;
+                    };
+                };
+            };
+            /** @description Bad request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    PostEventsV1EventIdRegistrations: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Cloudflare turnstile CAPTCHA */
+                "cf-turnstile-response": string;
+            };
+            path: {
+                /** @description ID of the event */
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Registration to be created */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description The created registration with payment info. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        info: components["schemas"]["RegistrationPaymentInfo"];
+                    };
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed to register. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Event is not found to register with */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Someone is already signed up under this email */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unknown server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     PostEventsV1AdminRegistrationsEventIdEmailConfirm: {
         parameters: {
             query?: never;
@@ -845,12 +1937,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        registration: components["schemas"]["Registration"];
                         /**
                          * @description True if the registration was already paid before this call.
                          * @example false
                          */
                         alreadyPaid: boolean;
-                        registration: components["schemas"]["Registration"];
                     };
                 };
             };
@@ -1004,17 +2096,19 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @example [
-                     *       "jane.archer@example.com",
-                     *       "john.doe@example.com"
-                     *     ] */
-                    emails: string[];
                     /**
                      * @description Name for the test group. Defaults to "MailerLite Test Group".
                      * @example Test Group
                      */
                     groupName?: string;
                     registrationType: components["schemas"]["RegistrationType"];
+                    /**
+                     * @example [
+                     *       "jane.archer@example.com",
+                     *       "john.doe@example.com"
+                     *     ]
+                     */
+                    emails: string[];
                     /**
                      * @description Team name required when registrationType is ByTeam.
                      * @example The Archers
@@ -1048,728 +2142,6 @@ export interface operations {
                 };
             };
             /** @description Failed to test mailerlite integration */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PostEventsV1Teams: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Team to be created */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Team"];
-            };
-        };
-        responses: {
-            /** @description The created team. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Team"];
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Team name is already taken. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    GetEventsV1TeamsTeamId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the team */
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The team */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        team: components["schemas"]["Team"];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    GetEventsV1EventIdGames: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The schedule. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        games: components["schemas"]["Game"][];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PostEventsV1EventIdGamesGenerate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Generation request */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateRequest"];
-            };
-        };
-        responses: {
-            /** @description The generated games. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        games: components["schemas"]["Game"][];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Generation refused by event or schedule state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PutEventsV1EventIdGamesGameId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-                /** @description ID of the game */
-                gameId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Score/status update with the expected version */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PutGameRequest"];
-            };
-        };
-        responses: {
-            /** @description The updated game. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        game: components["schemas"]["Game"];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event or game not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event FINALIZED or version conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PostEventsV1EventIdRegister: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Cloudflare turnstile CAPTCHA */
-                "cf-turnstile-response": string;
-            };
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Registration to be created */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Registration"];
-            };
-        };
-        responses: {
-            /** @description The created registration. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        registration: components["schemas"]["Registration"];
-                    };
-                };
-            };
-            /** @description Bad request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Not allowed to register. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event is not found to register with */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Someone is already signed up under this email */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    GetEventsV1EventIdRegistrations: {
-        parameters: {
-            query?: {
-                /** @description Cursor of where to start from */
-                cursor?: string;
-                /** @description Max amount of registrations to fetch */
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A list of registrations. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @example 54321 */
-                        cursor?: string;
-                        data: components["schemas"]["Registration"][];
-                        /** @example true */
-                        hasNextPage: boolean;
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PostEventsV1EventIdRegistrations: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Cloudflare turnstile CAPTCHA */
-                "cf-turnstile-response": string;
-            };
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        /** @description Registration to be created */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Registration"];
-            };
-        };
-        responses: {
-            /** @description The created registration with payment info. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        info: components["schemas"]["RegistrationPaymentInfo"];
-                    };
-                };
-            };
-            /** @description Bad request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Not allowed to register. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event is not found to register with */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Someone is already signed up under this email */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    GetEventsV1EventIdStandings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The standings. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        standings: components["schemas"]["Standing"][];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PostEventsV1EventIdTeamsTeamIdSeed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                eventId: string;
-                /** @description ID of the team */
-                teamId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The seeded participation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        participation: components["schemas"]["Participation"];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event or team not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Team already participates in this event. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    GetEventsV1Id: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The event */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        event: components["schemas"]["Event"];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    PatchEventsV1Id: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID of the event */
-                id: string;
-            };
-            cookie?: never;
-        };
-        /** @description Event to be updated */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Event"];
-            };
-        };
-        responses: {
-            /** @description The updated event */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        event: components["schemas"]["Event"];
-                    };
-                };
-            };
-            /** @description Bad request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Event not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Unknown server error. */
             500: {
                 headers: {
                     [name: string]: unknown;
