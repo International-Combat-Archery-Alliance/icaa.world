@@ -43,7 +43,7 @@ function EventStandingsCard({
   return (
     <Card className="self-start">
       <CardHeader>
-        <CardTitle className="text-primary">Standings</CardTitle>
+        <CardTitle className="text-primary">Qualifying Standings</CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading || hasSchedule === undefined ? (
