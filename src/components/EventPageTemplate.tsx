@@ -684,6 +684,7 @@ function EventDetailsTemplate({ event }: { event: Event }) {
             eventId={event.id}
             eventStatus={event.status}
             hasSchedule={hasSchedule}
+            tiebreakers={event.tiebreakers}
           />
         )}
 

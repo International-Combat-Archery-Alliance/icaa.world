@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -19,12 +40,16 @@ import {
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  useGetGames,
+  useCreateGame,
+  useDeleteGame,
   useGenerateSchedule,
-  useUpdateGameScore,
+  useGetGames,
+  useGetTeams,
   useInvalidateEventSchedule,
+  useUpdateGameSchedule,
+  useUpdateGameScore,
 } from '@/hooks/useEvent';
-import type { Game } from '@/hooks/useEvent';
+import type { Game, Team } from '@/hooks/useEvent';
 
 interface AdminScheduleConsoleProps {
   eventId: string;
@@ -38,13 +63,17 @@ const RESULT_STATUSES = [
   'CANCELLED',
 ] as const;
 
+const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
+
 function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const invalidateSchedule = useInvalidateEventSchedule();
   const { data: gamesData, isLoading: gamesLoading } = useGetGames(
     eventId,
     false,
   );
+  const { data: teamsData } = useGetTeams();
   const generateMutation = useGenerateSchedule();
+  const deleteMutation = useDeleteGame();
 
   const [format, setFormat] = useState<'ROUND_ROBIN' | 'SWISS'>('ROUND_ROBIN');
   const [mirror, setMirror] = useState(false);
@@ -52,7 +81,14 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [replace, setReplace] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
+  // undefined = closed, null = create, Game = edit
+  const [editorGame, setEditorGame] = useState<Game | null | undefined>(
+    undefined,
+  );
+  const [deletingGame, setDeletingGame] = useState<Game | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const teams: Team[] = teamsData?.teams ?? [];
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
   );
@@ -64,6 +100,11 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const unplayedInLatestRound = qualifyingGames.filter(
     (game) => game.round === maxRound && game.status === 'SCHEDULED',
   ).length;
+  const defaultRound = maxRound || 1;
+  const defaultSeq =
+    qualifyingGames
+      .filter((game) => game.round === defaultRound)
+      .reduce((max, game) => Math.max(max, game.seq), 0) + 1;
 
   const onGenerate = () => {
     setGenerateError(null);
@@ -83,9 +124,30 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           setGeneratedCount(response.games?.length ?? 0);
           invalidateSchedule(eventId);
         },
-        onError: () => {
+        onError: (error) => {
           setGenerateError(
-            'Generation refused. Check event state and replace flag.',
+            error instanceof Error
+              ? error.message
+              : 'Generation refused. Check event state and replace flag.',
+          );
+        },
+      },
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!deletingGame) return;
+    setDeleteError(null);
+    deleteMutation.mutate(
+      { path: { eventId, gameNo: deletingGame.gameNo } },
+      {
+        onSuccess: () => {
+          invalidateSchedule(eventId);
+          setDeletingGame(null);
+        },
+        onError: (error) => {
+          setDeleteError(
+            error instanceof Error ? error.message : 'Delete refused.',
           );
         },
       },
@@ -184,8 +246,17 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-primary">Scores</CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle className="text-primary">Games &amp; scores</CardTitle>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setEditorGame(null)}
+          >
+            <Plus />
+            Add game
+          </Button>
         </CardHeader>
         <CardContent>
           {gamesLoading ? (
@@ -196,23 +267,86 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Matchup</TableHead>
+                  <TableHead className="w-12">Game</TableHead>
+                  <TableHead>Home</TableHead>
+                  <TableHead>Away</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Score A</TableHead>
-                  <TableHead>Score B</TableHead>
+                  <TableHead>Home score</TableHead>
+                  <TableHead>Away score</TableHead>
                   <TableHead>Forfeit</TableHead>
-                  <TableHead>Save</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(gamesData?.games ?? []).map((game) => (
-                  <ScoreRow key={game.gameNo} eventId={eventId} game={game} />
+                  <ScoreRow
+                    key={game.gameNo}
+                    eventId={eventId}
+                    game={game}
+                    onEdit={() => setEditorGame(game)}
+                    onDelete={() => {
+                      setDeleteError(null);
+                      setDeletingGame(game);
+                    }}
+                  />
                 ))}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
+
+      <GameEditorDialog
+        eventId={eventId}
+        game={editorGame}
+        open={editorGame !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setEditorGame(undefined);
+        }}
+        teams={teams}
+        defaultRound={defaultRound}
+        defaultSeq={defaultSeq}
+        onSaved={() => invalidateSchedule(eventId)}
+      />
+
+      <AlertDialog
+        open={deletingGame !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingGame(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete game {deletingGame?.gameNo}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Only unplayed games can be deleted. Recorded results are never
+              removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError !== null ? (
+            <p className="text-destructive text-sm">{deleteError}</p>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                confirmDelete();
+              }}
+            >
+              {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -225,7 +359,17 @@ function teamShort(game: Game, side: 'sideA' | 'sideB'): string {
   return entry.teamName ?? 'TBD';
 }
 
-function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
+function ScoreRow({
+  eventId,
+  game,
+  onEdit,
+  onDelete,
+}: {
+  eventId: string;
+  game: Game;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const invalidateSchedule = useInvalidateEventSchedule();
   const updateMutation = useUpdateGameScore();
 
@@ -252,12 +396,24 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
   if (game.status === 'BYE') {
     return (
       <TableRow>
-        <TableCell>{teamShort(game, 'sideA')} has a bye</TableCell>
+        <TableCell className="text-center">{game.gameNo}</TableCell>
+        <TableCell>{teamShort(game, 'sideA')}</TableCell>
+        <TableCell>BYE</TableCell>
         <TableCell>BYE</TableCell>
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
-        <TableCell>–</TableCell>
+        <TableCell>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            title="Delete bye"
+            onClick={onDelete}
+          >
+            <Trash2 />
+          </Button>
+        </TableCell>
       </TableRow>
     );
   }
@@ -286,10 +442,12 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
         onSuccess: () => {
           invalidateSchedule(eventId);
         },
-        onError: () => {
+        onError: (error) => {
           invalidateSchedule(eventId);
           setSaveError(
-            'Save refused — check values or refetch for the latest version.',
+            error instanceof Error
+              ? error.message
+              : 'Save refused — check values or refetch for the latest version.',
           );
         },
       },
@@ -298,9 +456,9 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
 
   return (
     <TableRow>
-      <TableCell>
-        {teamShort(game, 'sideA')} vs {teamShort(game, 'sideB')}
-      </TableCell>
+      <TableCell className="text-center">{game.gameNo}</TableCell>
+      <TableCell>{teamShort(game, 'sideA')}</TableCell>
+      <TableCell>{teamShort(game, 'sideB')}</TableCell>
       <TableCell>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger>
@@ -345,20 +503,43 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">–</SelectItem>
-            <SelectItem value="A">A</SelectItem>
-            <SelectItem value="B">B</SelectItem>
+            <SelectItem value="A">Home</SelectItem>
+            <SelectItem value="B">Away</SelectItem>
           </SelectContent>
         </Select>
       </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">
-          <Button
-            size="sm"
-            onClick={onSave}
-            disabled={updateMutation.isPending}
-          >
-            Save
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="sm"
+              onClick={onSave}
+              disabled={updateMutation.isPending}
+            >
+              Save
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Edit schedule"
+              onClick={onEdit}
+              disabled={game.status !== 'SCHEDULED'}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Delete game"
+              onClick={onDelete}
+              disabled={!DELETABLE_STATUSES.has(game.status)}
+            >
+              <Trash2 />
+            </Button>
+          </div>
           {saveError !== null ? (
             <p className="text-destructive text-xs">{saveError}</p>
           ) : null}
@@ -366,6 +547,239 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
       </TableCell>
     </TableRow>
   );
+}
+
+function GameEditorDialog({
+  eventId,
+  game,
+  open,
+  onOpenChange,
+  teams,
+  defaultRound,
+  defaultSeq,
+  onSaved,
+}: {
+  eventId: string;
+  game: Game | null | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  teams: Team[];
+  defaultRound: number;
+  defaultSeq: number;
+  onSaved: () => void;
+}) {
+  const createMutation = useCreateGame();
+  const updateMutation = useUpdateGameSchedule();
+  const [round, setRound] = useState(String(defaultRound));
+  const [seq, setSeq] = useState(String(defaultSeq));
+  const [sideA, setSideA] = useState('');
+  const [sideB, setSideB] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setRound(String(game?.round ?? defaultRound));
+    setSeq(String(game?.seq ?? defaultSeq));
+    setSideA(game?.sideA.teamId ?? '');
+    setSideB(game?.sideB.teamId ?? '');
+    setStartTime(toDateTimeLocal(game?.startTime));
+    setNotes(game?.notes ?? '');
+    setError(null);
+  }, [open, game, defaultRound, defaultSeq]);
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const onSave = () => {
+    setError(null);
+    const roundNumber = Number(round);
+    const seqNumber = Number(seq);
+    if (
+      !Number.isInteger(roundNumber) ||
+      roundNumber < 1 ||
+      roundNumber > 99 ||
+      !Number.isInteger(seqNumber) ||
+      seqNumber < 1 ||
+      seqNumber > 99
+    ) {
+      setError('Round and position must be whole numbers between 1 and 99.');
+      return;
+    }
+    if (!sideA || !sideB) {
+      setError('Pick a home team and an away team.');
+      return;
+    }
+    if (sideA === sideB) {
+      setError('Home and away must be different teams.');
+      return;
+    }
+
+    const schedule = {
+      round: roundNumber,
+      seq: seqNumber,
+      sideA: { teamId: sideA },
+      sideB: { teamId: sideB },
+      startTime: fromDateTimeLocal(startTime),
+      notes: notes.trim() === '' ? null : notes.trim(),
+    };
+    const onSuccess = () => {
+      onOpenChange(false);
+      onSaved();
+    };
+    const onError = (mutationError: unknown) => {
+      setError(
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Save refused.',
+      );
+    };
+
+    if (game) {
+      updateMutation.mutate(
+        {
+          path: { eventId, gameNo: game.gameNo },
+          body: { ...schedule, version: game.version },
+        },
+        { onSuccess, onError },
+      );
+    } else {
+      createMutation.mutate(
+        { path: { eventId }, body: schedule },
+        { onSuccess, onError },
+      );
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>
+            {game ? `Edit game ${game.gameNo}` : 'Add game'}
+          </DialogTitle>
+          <DialogDescription>
+            Home is side A and Away is side B. Schedule edits are only allowed
+            while the game is SCHEDULED.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="game-round">Round</Label>
+            <Input
+              id="game-round"
+              type="number"
+              min={1}
+              max={99}
+              value={round}
+              onChange={(event) => setRound(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-seq">Position in round</Label>
+            <Input
+              id="game-seq"
+              type="number"
+              min={1}
+              max={99}
+              value={seq}
+              onChange={(event) => setSeq(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-home">Home team</Label>
+            <Select value={sideA} onValueChange={setSideA}>
+              <SelectTrigger id="game-home" className="w-full">
+                <SelectValue placeholder="Select home team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    {team.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-away">Away team</Label>
+            <Select value={sideB} onValueChange={setSideB}>
+              <SelectTrigger id="game-away" className="w-full">
+                <SelectValue placeholder="Select away team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    {team.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="game-start">Start time (optional)</Label>
+            <Input
+              id="game-start"
+              type="datetime-local"
+              value={startTime}
+              onChange={(event) => setStartTime(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="game-notes">Notes (optional)</Label>
+            <Textarea
+              id="game-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Field, court, or scheduling notes"
+            />
+          </div>
+        </div>
+
+        {teams.length === 0 ? (
+          <p className="text-destructive text-sm">
+            No teams exist yet. Create teams before adding games by hand.
+          </p>
+        ) : null}
+        {error !== null ? (
+          <p className="text-destructive text-sm">{error}</p>
+        ) : null}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            onClick={onSave}
+            disabled={isPending || teams.length === 0}
+          >
+            {isPending ? 'Saving…' : game ? 'Save changes' : 'Add game'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function toDateTimeLocal(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function fromDateTimeLocal(value: string): string | null {
+  if (value === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export { AdminScheduleConsole };

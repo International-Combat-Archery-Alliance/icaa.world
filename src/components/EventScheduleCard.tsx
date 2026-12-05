@@ -24,6 +24,13 @@ function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
   return entry.teamName ?? 'TBD';
 }
 
+function scoreLabel(game: Game): string {
+  if (game.scoreA == null && game.scoreB == null) {
+    return '–';
+  }
+  return `${game.scoreA ?? '–'} – ${game.scoreB ?? '–'}`;
+}
+
 function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetGames(eventId, revalidate);
@@ -47,10 +54,9 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
           <Table className="table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10 text-center">Game</TableHead>
+                <TableHead className="w-12 text-center">Game</TableHead>
                 <TableHead className="text-center">Home</TableHead>
-                <TableHead className="w-8 text-center">A</TableHead>
-                <TableHead className="w-8 text-center">B</TableHead>
+                <TableHead className="w-20 text-center">Score</TableHead>
                 <TableHead className="text-center">Away</TableHead>
               </TableRow>
             </TableHeader>
@@ -64,11 +70,8 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                   >
                     {sideLabel(game, 'sideA')}
                   </TableCell>
-                  <TableCell className="text-center">
-                    {game.scoreA ?? '–'}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    {game.scoreB ?? '–'}
+                  <TableCell className="text-center whitespace-nowrap">
+                    {scoreLabel(game)}
                   </TableCell>
                   <TableCell
                     className="truncate text-center"

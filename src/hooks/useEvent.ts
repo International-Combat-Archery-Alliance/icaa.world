@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  deleteEventsV1EventIdGamesGameNoMutation,
   getEventsV1EventIdGamesOptions,
   getEventsV1EventIdGamesQueryKey,
   getEventsV1EventIdRegistrationsInfiniteOptions,
@@ -14,10 +15,13 @@ import {
   getEventsV1IdOptions,
   getEventsV1IdQueryKey,
   getEventsV1InfiniteOptions,
+  getEventsV1TeamsOptions,
   patchEventsV1IdMutation,
   postEventsV1EventIdGamesGenerateMutation,
+  postEventsV1EventIdGamesMutation,
   postEventsV1EventIdRegistrationsMutation,
   postEventsV1Mutation,
+  putEventsV1EventIdGamesGameNoMutation,
   putEventsV1EventIdGamesGameNoResultMutation,
 } from '@/api/events/@tanstack/react-query.gen';
 import { client } from '@/api/events/client.gen';
@@ -28,9 +32,10 @@ import type {
   GetEventsV1EventIdRegistrationsResponse,
   GetEventsV1Response,
   Standing,
+  Team,
 } from '@/api/events';
 
-export type { Event, Game, Standing };
+export type { Event, Game, Standing, Team };
 
 const LIVE_REVALIDATE_MS = 15000;
 
@@ -76,6 +81,12 @@ export function useGetEvents(limit: number = 10) {
     ...getEventsV1InfiniteOptions({ query: { limit } }),
     initialPageParam: { query: { cursor: undefined } },
     getNextPageParam: (lastPage: GetEventsV1Response) => lastPage.cursor,
+  });
+}
+
+export function useGetTeams(limit: number = 50) {
+  return useQuery({
+    ...getEventsV1TeamsOptions({ query: { limit } }),
   });
 }
 
@@ -149,6 +160,18 @@ export function useGenerateSchedule() {
 
 export function useUpdateGameScore() {
   return useMutation(putEventsV1EventIdGamesGameNoResultMutation());
+}
+
+export function useCreateGame() {
+  return useMutation(postEventsV1EventIdGamesMutation());
+}
+
+export function useUpdateGameSchedule() {
+  return useMutation(putEventsV1EventIdGamesGameNoMutation());
+}
+
+export function useDeleteGame() {
+  return useMutation(deleteEventsV1EventIdGamesGameNoMutation());
 }
 
 export function useInvalidateEventSchedule() {
