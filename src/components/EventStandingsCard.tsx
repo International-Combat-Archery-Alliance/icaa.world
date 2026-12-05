@@ -29,7 +29,7 @@ function EventStandingsCard({
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
 
   return (
-    <Card className="h-full">
+    <Card className="self-start">
       <CardHeader>
         <CardTitle className="text-primary">Standings</CardTitle>
       </CardHeader>
