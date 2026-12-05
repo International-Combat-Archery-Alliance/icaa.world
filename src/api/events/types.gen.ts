@@ -24,6 +24,10 @@ export type Event = {
      * Ordered tiebreak keys for standings and Swiss pairing (D34). Omitted or empty means the default NET, WINS, PF, NAME.
      */
     tiebreakers?: Array<Tiebreaker>;
+    /**
+     * Number of teams that qualify for the single-elimination playoff bracket. Null means unset; public projections are hidden until it is set.
+     */
+    playoffFieldSize?: number | null;
     rulesDocLink?: string;
     /**
      * A file name that exists in the UI assets to use as the logo.
@@ -1320,6 +1324,40 @@ export type GetEventsV1EventIdBracketResponses = {
 };
 
 export type GetEventsV1EventIdBracketResponse = GetEventsV1EventIdBracketResponses[keyof GetEventsV1EventIdBracketResponses];
+
+export type GetEventsV1EventIdBracketProjectionData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/bracket/projection';
+};
+
+export type GetEventsV1EventIdBracketProjectionErrors = {
+    /**
+     * Event not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1EventIdBracketProjectionError = GetEventsV1EventIdBracketProjectionErrors[keyof GetEventsV1EventIdBracketProjectionErrors];
+
+export type GetEventsV1EventIdBracketProjectionResponses = {
+    /**
+     * The projected bracket. Games are empty when the event has no playoff field size or not enough teams have qualifying results.
+     */
+    200: Bracket;
+};
+
+export type GetEventsV1EventIdBracketProjectionResponse = GetEventsV1EventIdBracketProjectionResponses[keyof GetEventsV1EventIdBracketProjectionResponses];
 
 export type GetEventsV1EventIdStandingsData = {
     body?: never;

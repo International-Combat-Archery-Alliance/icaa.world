@@ -10,6 +10,8 @@ import {
   deleteEventsV1EventIdGamesGameNoMutation,
   deleteEventsV1EventIdTeamsTeamIdMutation,
   getEventsV1EventIdBracketOptions,
+  getEventsV1EventIdBracketProjectionOptions,
+  getEventsV1EventIdBracketProjectionQueryKey,
   getEventsV1EventIdBracketQueryKey,
   getEventsV1EventIdGamesOptions,
   getEventsV1EventIdGamesQueryKey,
@@ -66,7 +68,7 @@ export type {
   Team,
 };
 
-const LIVE_REVALIDATE_MS = 15000;
+const LIVE_REVALIDATE_MS = 5 * 60 * 1000;
 
 export function liveRevalidateInterval(eventStatus: Event['status']) {
   return eventStatus === 'IN_PROGRESS' ? LIVE_REVALIDATE_MS : false;
@@ -104,6 +106,19 @@ export function useGetBracket(
 ) {
   return useQuery({
     ...getEventsV1EventIdBracketOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
+
+export function useGetProjectedBracket(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdBracketProjectionOptions({
       path: { eventId: eventId ?? '' },
     }),
     enabled: !!eventId,
@@ -301,6 +316,11 @@ export function useInvalidateEventSchedule() {
     });
     void tanstackClient.invalidateQueries({
       queryKey: getEventsV1EventIdBracketQueryKey({ path: { eventId } }),
+    });
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdBracketProjectionQueryKey({
+        path: { eventId },
+      }),
     });
   };
 }
