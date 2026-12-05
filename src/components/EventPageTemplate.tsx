@@ -13,6 +13,7 @@ import { EventLiveUpcomingCard } from '@/components/EventLiveUpcomingCard';
 import { EventMediaSections } from '@/components/EventMediaSections';
 import { EventScheduleCard } from '@/components/EventScheduleCard';
 import { EventStandingsCard } from '@/components/EventStandingsCard';
+import { EventBracketCard } from '@/components/EventBracketCard';
 import { PdfEmbed } from '@/components/PdfEmbed';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -831,6 +832,8 @@ function EventDetailsTemplate({ event }: { event: Event }) {
           <EventScheduleCard eventId={event.id} eventStatus={event.status} />
         )}
       </div>
+
+      <EventBracketCard eventId={event.id} eventStatus={event.status} />
 
       <div
         className={cn(

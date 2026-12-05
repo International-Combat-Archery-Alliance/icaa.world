@@ -44,6 +44,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   useCreateGame,
   useDeleteGame,
+  useGeneratePlayoffs,
   useGenerateSchedule,
   useGetEventTeams,
   useGetEvent,
@@ -95,6 +96,27 @@ const EVENT_STATUS_LABELS: Record<string, string> = {
   FINALIZED: 'Finalized',
 };
 
+// A sentinel select value: null teamId is how the API expresses a TBD bracket
+// slot, and Select cannot use an empty string for a meaningful option.
+const TBD_TEAM = '__tbd__';
+
+function errorText(error: unknown): string | null {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'string') {
+    return error;
+  }
+  if (error && typeof error === 'object') {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim() !== '') {
+      return message;
+    }
+  }
+  return null;
+}
+
+>>>>>>> 100f049 (Add playoff bracket card, admin generation, and client regeneration for playoffs)
 function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const invalidateSchedule = useInvalidateEventSchedule();
   const { data: gamesData, isLoading: gamesLoading } = useGetGames(
@@ -106,6 +128,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const updateEventCache = useUpdateEventDataAfterMutate();
   const { data: eventTeamsData } = useGetEventTeams(eventId);
   const generateMutation = useGenerateSchedule();
+  const generatePlayoffsMutation = useGeneratePlayoffs();
   const deleteMutation = useDeleteGame();
 
   const [format, setFormat] = useState<'ROUND_ROBIN' | 'SWISS'>('ROUND_ROBIN');
@@ -114,6 +137,9 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [replace, setReplace] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
+  const [numTeams, setNumTeams] = useState('');
+  const [playoffError, setPlayoffError] = useState<string | null>(null);
+  const [playoffCount, setPlayoffCount] = useState<number | null>(null);
   // undefined = closed, null = create, Game = edit
   const [editorGame, setEditorGame] = useState<Game | null | undefined>(
     undefined,
@@ -131,6 +157,9 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
   );
+  const unresolvedQualifying = qualifyingGames.filter(
+    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
+  ).length;
   const maxRound = qualifyingGames.reduce(
     (max, game) => Math.max(max, game.round),
     0,
@@ -242,9 +271,41 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         },
         onError: (error) => {
           setGenerateError(
-            error instanceof Error
-              ? error.message
-              : 'Generation refused. Check event state and replace flag.',
+            errorText(error) ??
+              'Generation refused. Check event state and replace flag.',
+          );
+        },
+      },
+    );
+  };
+
+  const onGeneratePlayoffs = () => {
+    setPlayoffError(null);
+    setPlayoffCount(null);
+    const trimmed = numTeams.trim();
+    const parsed = trimmed === '' ? undefined : Number(trimmed);
+    if (
+      parsed !== undefined &&
+      (!Number.isInteger(parsed) || parsed < 3 || parsed > 16)
+    ) {
+      setPlayoffError(
+        'Number of teams must be a whole number between 3 and 16, or blank for every qualified team.',
+      );
+      return;
+    }
+    generatePlayoffsMutation.mutate(
+      {
+        path: { eventId },
+        body: { type: 'SINGLE_ELIMINATION', numTeams: parsed },
+      },
+      {
+        onSuccess: (response) => {
+          setPlayoffCount(response.games?.length ?? 0);
+        },
+        onError: (error) => {
+          setPlayoffError(
+            errorText(error) ??
+              'Playoff generation refused. Check event state, qualifying results, and the field size.',
           );
         },
       },
@@ -262,9 +323,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           setDeletingGame(null);
         },
         onError: (error) => {
-          setDeleteError(
-            error instanceof Error ? error.message : 'Delete refused.',
-          );
+          setDeleteError(errorText(error) ?? 'Delete refused.');
         },
       },
     );
@@ -367,6 +426,63 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               <p className="text-destructive text-sm">{generateError}</p>
             ) : null}
           </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Playoffs</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-muted-foreground text-sm">
+            Generate a single-elimination bracket from the current qualified
+            standings. Registration must be closed, the event in progress, and
+            no playoff result recorded.
+          </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <label
+              className="flex flex-col gap-1 text-sm"
+              htmlFor="playoff-num-teams"
+            >
+              Teams (blank = all qualified)
+              <Input
+                id="playoff-num-teams"
+                type="number"
+                min={3}
+                max={16}
+                value={numTeams}
+                onChange={(event) => {
+                  setNumTeams(event.target.value);
+                  setPlayoffError(null);
+                  setPlayoffCount(null);
+                }}
+                className="w-40"
+              />
+            </label>
+            <Button
+              onClick={onGeneratePlayoffs}
+              disabled={generatePlayoffsMutation.isPending}
+            >
+              {generatePlayoffsMutation.isPending
+                ? 'Generating…'
+                : 'Generate playoff bracket'}
+            </Button>
+          </div>
+          {unresolvedQualifying > 0 ? (
+            <p className="text-sm text-amber-700">
+              {unresolvedQualifying} qualifying game
+              {unresolvedQualifying === 1 ? '' : 's'} still scheduled or live.
+              Seeds come from the current standings, so resolve them first for a
+              final field.
+            </p>
+          ) : null}
+          {playoffCount !== null ? (
+            <p className="text-sm text-green-700">
+              Generated {playoffCount} playoff games.
+            </p>
+          ) : null}
+          {playoffError !== null ? (
+            <p className="text-destructive text-sm">{playoffError}</p>
+          ) : null}
         </CardContent>
       </Card>
       <TiebreakerEditor eventId={eventId} />
@@ -671,9 +787,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
         },
         onError: (mutationError: unknown) => {
           setError(
-            mutationError instanceof Error
-              ? mutationError.message
-              : 'Could not save the tiebreaker order.',
+            errorText(mutationError) ?? 'Could not save the tiebreaker order.',
           );
         },
       },
@@ -820,7 +934,7 @@ function ScoreRow({
       <TableRow>
         <TableCell className="text-center">{game.gameNo}</TableCell>
         <TableCell>{teamShort(game, 'sideA')}</TableCell>
-        <TableCell>BYE</TableCell>
+        <TableCell>{teamShort(game, 'sideB')}</TableCell>
         <TableCell>BYE</TableCell>
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
@@ -884,9 +998,8 @@ function ScoreRow({
         onError: (error) => {
           invalidateSchedule(eventId);
           setSaveError(
-            error instanceof Error
-              ? error.message
-              : 'Save refused — check values or refetch for the latest version.',
+            errorText(error) ??
+              'Save refused — check values or refetch for the latest version.',
           );
         },
       },
@@ -1046,16 +1159,18 @@ function GameEditorDialog({
 
   useEffect(() => {
     if (!open) return;
+    const playoff = game?.phase === 'PLAYOFF';
     setRound(String(game?.round ?? defaultRound));
     setSeq(String(game?.seq ?? defaultSeq));
-    setSideA(game?.sideA.teamId ?? '');
-    setSideB(game?.sideB.teamId ?? '');
+    setSideA(game?.sideA.teamId ?? (playoff ? TBD_TEAM : ''));
+    setSideB(game?.sideB.teamId ?? (playoff ? TBD_TEAM : ''));
     setStartTime(toDateTimeLocal(game?.startTime, eventTimeZone));
     setNotes(game?.notes ?? '');
     setError(null);
   }, [open, game, eventTimeZone, defaultRound, defaultSeq]);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const allowTbd = game?.phase === 'PLAYOFF';
 
   const onSave = () => {
     setError(null);
@@ -1072,11 +1187,11 @@ function GameEditorDialog({
       setError('Round and position must be whole numbers between 1 and 99.');
       return;
     }
-    if (!sideA || !sideB) {
+    if (!allowTbd && (!sideA || !sideB)) {
       setError('Pick a home team and an away team.');
       return;
     }
-    if (sideA === sideB) {
+    if (sideA !== TBD_TEAM && sideA === sideB) {
       setError('Home and away must be different teams.');
       return;
     }
@@ -1084,8 +1199,8 @@ function GameEditorDialog({
     const schedule = {
       round: roundNumber,
       seq: seqNumber,
-      sideA: { teamId: sideA },
-      sideB: { teamId: sideB },
+      sideA: { teamId: sideA === TBD_TEAM ? null : sideA },
+      sideB: { teamId: sideB === TBD_TEAM ? null : sideB },
       startTime: fromDateTimeLocal(startTime, eventTimeZone),
       notes: notes.trim() === '' ? null : notes.trim(),
     };
@@ -1094,11 +1209,7 @@ function GameEditorDialog({
       onSaved();
     };
     const onError = (mutationError: unknown) => {
-      setError(
-        mutationError instanceof Error
-          ? mutationError.message
-          : 'Save refused.',
-      );
+      setError(errorText(mutationError) ?? 'Save refused.');
     };
 
     if (game) {
@@ -1127,6 +1238,9 @@ function GameEditorDialog({
           <DialogDescription>
             Home is side A and Away is side B. Schedule edits are only allowed
             while the game is SCHEDULED.
+            {allowTbd
+              ? ' Playoff slots may be left TBD so a feeder result or an admin can fill them.'
+              : ''}
           </DialogDescription>
         </DialogHeader>
 
@@ -1160,6 +1274,9 @@ function GameEditorDialog({
                 <SelectValue placeholder="Select home team" />
               </SelectTrigger>
               <SelectContent>
+                {allowTbd ? (
+                  <SelectItem value={TBD_TEAM}>TBD</SelectItem>
+                ) : null}
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">
@@ -1182,6 +1299,9 @@ function GameEditorDialog({
                 <SelectValue placeholder="Select away team" />
               </SelectTrigger>
               <SelectContent>
+                {allowTbd ? (
+                  <SelectItem value={TBD_TEAM}>TBD</SelectItem>
+                ) : null}
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">

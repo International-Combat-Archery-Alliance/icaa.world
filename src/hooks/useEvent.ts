@@ -9,6 +9,8 @@ import {
 import {
   deleteEventsV1EventIdGamesGameNoMutation,
   deleteEventsV1EventIdTeamsTeamIdMutation,
+  getEventsV1EventIdBracketOptions,
+  getEventsV1EventIdBracketQueryKey,
   getEventsV1EventIdGamesOptions,
   getEventsV1EventIdGamesQueryKey,
   getEventsV1EventIdRegistrationsInfiniteOptions,
@@ -24,6 +26,7 @@ import {
   patchEventsV1TeamsByIdTeamIdMutation,
   postEventsV1EventIdGamesGenerateMutation,
   postEventsV1EventIdGamesMutation,
+  postEventsV1EventIdPlayoffsGenerateMutation,
   postEventsV1EventIdRegistrationsMutation,
   postEventsV1EventIdTeamsTeamIdSeedMutation,
   postEventsV1Mutation,
@@ -34,17 +37,33 @@ import {
 import { client } from '@/api/events/client.gen';
 import '@/context/eventQueryClientContext';
 import type {
+  Bracket,
   Event,
   EventTeam,
   Game,
+  GameFeedOutcome,
   GetEventsV1EventIdRegistrationsResponse,
   GetEventsV1Response,
   GetEventsV1TeamsResponse,
+  PlayoffGenerateRequest,
+  PlayoffPlacement,
+  PlayoffType,
   Standing,
   Team,
 } from '@/api/events';
 
-export type { Event, EventTeam, Game, Standing, Team };
+export type {
+  Bracket,
+  Event,
+  EventTeam,
+  Game,
+  GameFeedOutcome,
+  PlayoffGenerateRequest,
+  PlayoffPlacement,
+  PlayoffType,
+  Standing,
+  Team,
+};
 
 const LIVE_REVALIDATE_MS = 15000;
 
@@ -71,6 +90,19 @@ export function useGetStandings(
 ) {
   return useQuery({
     ...getEventsV1EventIdStandingsOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
+
+export function useGetBracket(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdBracketOptions({
       path: { eventId: eventId ?? '' },
     }),
     enabled: !!eventId,
@@ -216,6 +248,26 @@ export function useGenerateSchedule() {
   return useMutation(postEventsV1EventIdGamesGenerateMutation());
 }
 
+export function useGeneratePlayoffs() {
+  const tanstackClient = useQueryClient();
+
+  return useMutation({
+    ...postEventsV1EventIdPlayoffsGenerateMutation(),
+    onSuccess: (_data, variables) => {
+      const eventId = variables.path.eventId;
+      void tanstackClient.invalidateQueries({
+        queryKey: getEventsV1EventIdGamesQueryKey({ path: { eventId } }),
+      });
+      void tanstackClient.invalidateQueries({
+        queryKey: getEventsV1EventIdStandingsQueryKey({ path: { eventId } }),
+      });
+      void tanstackClient.invalidateQueries({
+        queryKey: getEventsV1EventIdBracketQueryKey({ path: { eventId } }),
+      });
+    },
+  });
+}
+
 export function useUpdateGameScore() {
   return useMutation(putEventsV1EventIdGamesGameNoResultMutation());
 }
@@ -241,6 +293,9 @@ export function useInvalidateEventSchedule() {
     });
     void tanstackClient.invalidateQueries({
       queryKey: getEventsV1EventIdStandingsQueryKey({ path: { eventId } }),
+    });
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdBracketQueryKey({ path: { eventId } }),
     });
   };
 }
