@@ -91,6 +91,29 @@ export function getGameWinnerTeamId(game: Game): string | null {
 }
 
 /**
+ * Whether a side should carry the champion trophy. The champion is only
+ * highlighted on the final, either because it won that game or because the
+ * server named it the event champion. Earlier games on the champion's path
+ * must not show the trophy.
+ */
+export function championSide(
+  game: Game,
+  sideKey: 'sideA' | 'sideB',
+  isFinal: boolean,
+  championTeamId?: string | null,
+): boolean {
+  const side = game[sideKey];
+  if (side.teamId == null) {
+    return false;
+  }
+  const sideLetter = sideKey === 'sideA' ? 'A' : 'B';
+  if (isFinal && getGameWinnerSide(game) === sideLetter) {
+    return true;
+  }
+  return isFinal && championTeamId != null && side.teamId === championTeamId;
+}
+
+/**
  * The final is the highest-round game that is not the third-place playoff.
  * A third-place game's round is one past the final's, so it must be excluded
  * before comparing rounds.
@@ -175,16 +198,21 @@ export function getBracketChampion(
     return null;
   }
 
-  const candidates = final ? [final] : games;
-  for (const game of candidates) {
+  // The final is the authoritative place to read the name, but its sides can
+  // still be TBD while the earlier game that produced the champion is filled
+  // in. Search the whole bracket before giving up on a display name.
+  const ordered = final
+    ? [final, ...games.filter((game) => game !== final)]
+    : games;
+  for (const game of ordered) {
     for (const side of [game.sideA, game.sideB]) {
       if (side.teamId === teamId) {
-        return { teamId, teamName: side.teamName ?? 'TBD' };
+        return { teamId, teamName: side.teamName ?? teamId };
       }
     }
   }
 
-  return { teamId, teamName: 'TBD' };
+  return { teamId, teamName: teamId };
 }
 
 /**
