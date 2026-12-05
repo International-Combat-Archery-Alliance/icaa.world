@@ -32,6 +32,7 @@ import {
   postEventsV1Mutation,
   postEventsV1TeamsMutation,
   putEventsV1EventIdGamesGameNoMutation,
+  putEventsV1EventIdGamesGameNoFormatMutation,
   putEventsV1EventIdGamesGameNoResultMutation,
 } from '@/api/events/@tanstack/react-query.gen';
 import { client } from '@/api/events/client.gen';
@@ -278,6 +279,10 @@ export function useCreateGame() {
 
 export function useUpdateGameSchedule() {
   return useMutation(putEventsV1EventIdGamesGameNoMutation());
+}
+
+export function useUpdateGameFormat() {
+  return useMutation(putEventsV1EventIdGamesGameNoFormatMutation());
 }
 
 export function useDeleteGame() {

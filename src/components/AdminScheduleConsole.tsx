@@ -54,6 +54,7 @@ import {
   useUpdateEventDataAfterMutate,
   useUpdateGameSchedule,
   useUpdateGameScore,
+  useUpdateGameFormat,
 } from '@/hooks/useEvent';
 import type { Event, Game, Team } from '@/hooks/useEvent';
 import type { MatchFormat, Tiebreaker } from '@/api/events';
@@ -64,7 +65,11 @@ import {
   TIEBREAKER_OPTIONS,
 } from '@/lib/tiebreakers';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
-import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
+import {
+  groupGamesByRound,
+  roundLabel,
+  type GameRoundGroup,
+} from '@/lib/gameSchedule';
 import { summarizeMatchFormats } from '@/lib/matchFormat';
 
 interface AdminScheduleConsoleProps {
@@ -273,6 +278,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [editorGame, setEditorGame] = useState<Game | null | undefined>(
     undefined,
   );
+  const [formatRound, setFormatRound] = useState<GameRoundGroup | null>(null);
   const [deletingGame, setDeletingGame] = useState<Game | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
@@ -700,8 +706,36 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                           colSpan={8}
                           className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
                         >
-                          {roundLabel(group)}
-                          {formatSummary ? ` · ${formatSummary}` : ''}
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="flex items-center gap-2">
+                              {group.phase === 'PLAYOFF' ? (
+                                <Badge
+                                  variant="secondary"
+                                  className="normal-case"
+                                >
+                                  Playoffs
+                                </Badge>
+                              ) : null}
+                              <span>
+                                {roundLabel(group, gamesData?.games ?? [])}
+                                {formatSummary ? ` · ${formatSummary}` : ''}
+                              </span>
+                            </span>
+                            {group.games.some(
+                              (game) => game.status !== 'BYE',
+                            ) ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="normal-case"
+                                disabled={isFinalized}
+                                onClick={() => setFormatRound(group)}
+                              >
+                                Set format
+                              </Button>
+                            ) : null}
+                          </div>
                         </TableCell>
                       </TableRow>
                       {group.games.map((game) => (
@@ -805,6 +839,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         onSaved={() => invalidateSchedule(eventId)}
       />
 
+      <RoundFormatDialog
+        eventId={eventId}
+        group={formatRound}
+        allGames={gamesData?.games ?? []}
+        open={formatRound !== null}
+        onOpenChange={(open) => {
+          if (!open) setFormatRound(null);
+        }}
+        onSaved={() => {
+          invalidateSchedule(eventId);
+          setFormatRound(null);
+        }}
+        onRefresh={() => invalidateSchedule(eventId)}
+      />
+
       <AlertDialog
         open={deletingGame !== null}
         onOpenChange={(open) => {
@@ -885,6 +934,150 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function RoundFormatDialog({
+  eventId,
+  group,
+  allGames,
+  open,
+  onOpenChange,
+  onSaved,
+  onRefresh,
+}: {
+  eventId: string;
+  group: GameRoundGroup | null;
+  allGames: Game[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+  onRefresh: () => void;
+}) {
+  const updateFormat = useUpdateGameFormat();
+  const [targetScore, setTargetScore] = useState('');
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState('');
+  const [formatNotes, setFormatNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [mixed, setMixed] = useState(false);
+
+  useEffect(() => {
+    if (!open || !group) return;
+    const formats = group.games
+      .filter((game) => game.status !== 'BYE')
+      .map((game) => game.matchFormat ?? null);
+    const first = formats[0] ?? null;
+    const uniform = formats.every(
+      (format) => JSON.stringify(format) === JSON.stringify(first),
+    );
+    setMixed(!uniform);
+    setTargetScore(
+      uniform && first?.targetScore != null ? String(first.targetScore) : '',
+    );
+    setTimeLimitMinutes(
+      uniform && first?.timeLimitSeconds != null
+        ? String(first.timeLimitSeconds / 60)
+        : '',
+    );
+    setFormatNotes(uniform ? (first?.notes ?? '') : '');
+    setError(null);
+  }, [open, group]);
+
+  const games = group?.games.filter((game) => game.status !== 'BYE') ?? [];
+  const label = group
+    ? `${group.phase === 'PLAYOFF' ? 'Playoffs · ' : ''}${roundLabel(group, allGames)}`
+    : 'Round';
+
+  const onSave = async () => {
+    if (!group) return;
+    const parsed = parseMatchFormat({
+      targetScore,
+      timeLimitMinutes,
+      notes: formatNotes,
+    });
+    if (parsed.error !== null) {
+      setError(parsed.error);
+      return;
+    }
+    if (games.length === 0) {
+      setError('This round has no games to update.');
+      return;
+    }
+
+    setPending(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      games.map((game) =>
+        updateFormat.mutateAsync({
+          path: { eventId, gameNo: game.gameNo },
+          body: { matchFormat: parsed.value, version: game.version },
+        }),
+      ),
+    );
+    setPending(false);
+    const failed = results.filter(
+      (result) => result.status === 'rejected',
+    ).length;
+    if (failed > 0) {
+      setError(
+        `${failed} of ${games.length} games could not be updated. The round may have changed; refresh and try again.`,
+      );
+      onRefresh();
+      return;
+    }
+    onOpenChange(false);
+    onSaved();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Match format — {label}</DialogTitle>
+          <DialogDescription>
+            Applies to {games.length} game{games.length === 1 ? '' : 's'} in
+            this round. You can still override an individual game later.
+          </DialogDescription>
+        </DialogHeader>
+
+        {mixed ? (
+          <p className="text-sm text-amber-700">
+            This round currently has different formats. Saving will replace all
+            of them with the format below.
+          </p>
+        ) : null}
+
+        <MatchFormatFields
+          idPrefix="round-format"
+          targetScore={targetScore}
+          timeLimitMinutes={timeLimitMinutes}
+          notes={formatNotes}
+          onTargetScoreChange={setTargetScore}
+          onTimeLimitChange={setTimeLimitMinutes}
+          onNotesChange={setFormatNotes}
+          disabled={pending}
+        />
+
+        {error !== null ? (
+          <p className="text-destructive text-sm">{error}</p>
+        ) : null}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={pending}
+          >
+            Cancel
+          </Button>
+          <Button type="button" onClick={onSave} disabled={pending}>
+            {pending ? 'Saving…' : `Set format for ${games.length} games`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
