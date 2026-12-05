@@ -49,23 +49,6 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const liveCount = games.filter(
     (game) => game.status === 'IN_PROGRESS',
   ).length;
-  const upcomingGames =
-    eventStatus === 'IN_PROGRESS'
-      ? [...games]
-          .filter((game) => game.status === 'SCHEDULED')
-          .sort((a, b) => {
-            const aStart = a.startTime ? new Date(a.startTime).getTime() : null;
-            const bStart = b.startTime ? new Date(b.startTime).getTime() : null;
-            if (aStart !== null && bStart !== null && aStart !== bStart) {
-              return aStart - bStart;
-            }
-            if (aStart !== null && bStart === null) return -1;
-            if (aStart === null && bStart !== null) return 1;
-            return a.round - b.round || a.seq - b.seq;
-          })
-          .slice(0, 3)
-      : [];
-
   return (
     <Card className="h-full">
       <CardHeader>
@@ -91,26 +74,6 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
           <p>No schedule yet</p>
         ) : (
           <>
-            {upcomingGames.length > 0 ? (
-              <div className="bg-muted/30 mb-4 rounded-md border p-3">
-                <p className="mb-2 text-sm font-medium">Next up</p>
-                <ul className="space-y-1 text-sm">
-                  {upcomingGames.map((game) => (
-                    <li
-                      key={game.gameNo}
-                      className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-                    >
-                      <span className="truncate">
-                        {sideLabel(game, 'sideA')} vs {sideLabel(game, 'sideB')}
-                      </span>
-                      <span className="text-muted-foreground whitespace-nowrap">
-                        Round {game.round} · Game {game.gameNo}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
             <div className="hidden md:block">
               <Table className="table-fixed">
                 <TableHeader>
