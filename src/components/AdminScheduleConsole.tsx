@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -88,13 +89,21 @@ const RESULT_STATUS_LABELS: Record<(typeof RESULT_STATUSES)[number], string> = {
 
 const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
 
+const EVENT_STATUS_LABELS: Record<string, string> = {
+  OPENED: 'Opened',
+  IN_PROGRESS: 'In progress',
+  FINALIZED: 'Finalized',
+};
+
 function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const invalidateSchedule = useInvalidateEventSchedule();
   const { data: gamesData, isLoading: gamesLoading } = useGetGames(
     eventId,
     false,
   );
-  const { data: eventData } = useGetEvent(eventId);
+  const { data: eventData, refetch: refetchEvent } = useGetEvent(eventId);
+  const updateEvent = useUpdateEvent();
+  const updateEventCache = useUpdateEventDataAfterMutate();
   const {
     data: teamsData,
     hasNextPage: hasMoreTeams,
@@ -116,6 +125,10 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   );
   const [deletingGame, setDeletingGame] = useState<Game | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
+  const [finalizePending, setFinalizePending] = useState(false);
+  const [finalizeMessage, setFinalizeMessage] = useState<string | null>(null);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
 
   const teams: Team[] = teamsData?.pages.flatMap((page) => page.teams) ?? [];
 
@@ -143,6 +156,79 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     qualifyingGames
       .filter((game) => game.round === defaultRound)
       .reduce((max, game) => Math.max(max, game.seq), 0) + 1;
+
+  const currentEvent = eventData?.event;
+  const eventStatus = currentEvent?.status ?? 'OPENED';
+  const isFinalized = eventStatus === 'FINALIZED';
+  const unresolvedGames = (gamesData?.games ?? []).filter(
+    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
+  ).length;
+  const canFinalize =
+    currentEvent !== undefined &&
+    !isFinalized &&
+    !gamesLoading &&
+    gamesData !== undefined &&
+    unresolvedGames === 0;
+
+  const onFinalize = async () => {
+    setFinalizeError(null);
+    setFinalizeMessage(null);
+    setFinalizePending(true);
+    try {
+      // PATCH is a full event replacement. Refetch first so this tab cannot
+      // overwrite edits (including a concurrent finalize) made since load.
+      const latest = await refetchEvent();
+      const latestEvent = latest.data?.event;
+      if (!latestEvent) {
+        setFinalizeError('Could not refresh the event. Try again.');
+        return;
+      }
+      if (latestEvent.status === 'FINALIZED') {
+        updateEventCache(latestEvent);
+        setFinalizeDialogOpen(false);
+        setFinalizeMessage('This event is already finalized.');
+        return;
+      }
+
+      const body = {
+        name: latestEvent.name,
+        location: latestEvent.location,
+        timeZone: latestEvent.timeZone,
+        startTime: latestEvent.startTime,
+        endTime: latestEvent.endTime,
+        registrationCloseTime: latestEvent.registrationCloseTime,
+        registrationOptions: latestEvent.registrationOptions,
+        allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+        status: 'FINALIZED',
+        tiebreakers: latestEvent.tiebreakers,
+        rulesDocLink: latestEvent.rulesDocLink,
+        imageName: latestEvent.imageName,
+        media: latestEvent.media,
+      } as Event;
+
+      const response = await updateEvent.mutateAsync({
+        body,
+        path: { id: latestEvent.id },
+      });
+      updateEventCache(response.event);
+      invalidateSchedule(eventId);
+      setFinalizeDialogOpen(false);
+      setFinalizeMessage(
+        'Event finalized. Schedule and results are now locked.',
+      );
+    } catch (error) {
+      setFinalizeError(
+        error instanceof Error
+          ? error.message
+          : 'Finalize refused. Resolve remaining games and try again.',
+      );
+      // A refused finalize usually means the schedule changed under us.
+      invalidateSchedule(eventId);
+      void refetchEvent();
+    } finally {
+      setFinalizePending(false);
+    }
+  };
 
   const onGenerate = () => {
     setGenerateError(null);
@@ -210,6 +296,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 onValueChange={(value) =>
                   setFormat(value as 'ROUND_ROBIN' | 'SWISS')
                 }
+                disabled={isFinalized}
               >
                 <SelectTrigger id="schedule-format">
                   <SelectValue />
@@ -226,6 +313,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   type="checkbox"
                   checked={mirror}
                   onChange={(event) => setMirror(event.target.checked)}
+                  disabled={isFinalized}
                 />
                 Mirror (home/away reversed second leg)
               </label>
@@ -242,6 +330,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   value={round}
                   onChange={(event) => setRound(event.target.value)}
                   className="w-32"
+                  disabled={isFinalized}
                 />
               </label>
             )}
@@ -250,6 +339,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 type="checkbox"
                 checked={replace}
                 onChange={(event) => setReplace(event.target.checked)}
+                disabled={isFinalized}
               />
               Replace unplayed games (keeps recorded results)
             </label>
@@ -272,7 +362,10 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             </div>
           ) : null}
           <div className="flex items-center gap-4">
-            <Button onClick={onGenerate} disabled={generateMutation.isPending}>
+            <Button
+              onClick={onGenerate}
+              disabled={isFinalized || generateMutation.isPending}
+            >
               {generateMutation.isPending ? 'Generating…' : 'Generate'}
             </Button>
             {generatedCount !== null ? (
@@ -293,6 +386,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             size="sm"
             variant="outline"
             onClick={() => setEditorGame(null)}
+            disabled={isFinalized}
           >
             <Plus />
             Add game
@@ -333,6 +427,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                         key={game.gameNo}
                         eventId={eventId}
                         game={game}
+                        locked={isFinalized}
                         onEdit={() => setEditorGame(game)}
                         onDelete={() => {
                           setDeleteError(null);
@@ -345,6 +440,53 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               </TableBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Finalize event</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Current status:</span>
+            <Badge variant={isFinalized ? 'secondary' : 'outline'}>
+              {EVENT_STATUS_LABELS[eventStatus] ?? eventStatus}
+            </Badge>
+            {isFinalized ? (
+              <span className="text-muted-foreground inline-flex items-center gap-1">
+                <Lock className="h-3.5 w-3.5" />
+                Schedule and results are locked.
+              </span>
+            ) : null}
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {unresolvedGames > 0
+              ? `${unresolvedGames} unresolved game${
+                  unresolvedGames === 1 ? '' : 's'
+                } (scheduled or in progress) must be finished or cancelled before finalizing.`
+              : 'No unresolved games (scheduled or in progress).'}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setFinalizeError(null);
+                setFinalizeMessage(null);
+                setFinalizeDialogOpen(true);
+              }}
+              disabled={!canFinalize || finalizePending}
+            >
+              {finalizePending ? 'Finalizing…' : 'Finalize event'}
+            </Button>
+            {finalizeMessage !== null ? (
+              <p className="text-sm text-green-700">{finalizeMessage}</p>
+            ) : null}
+            {finalizeError !== null ? (
+              <p className="text-destructive text-sm">{finalizeError}</p>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
 
@@ -402,6 +544,40 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               }}
             >
               {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={finalizeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && !finalizePending) setFinalizeDialogOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Finalize event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Finalizing locks the schedule and results for this event. There is
+              currently no unfinalize path in this branch. Continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {finalizeError !== null ? (
+            <p className="text-destructive text-sm">{finalizeError}</p>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={finalizePending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={finalizePending}
+              onClick={(event) => {
+                event.preventDefault();
+                void onFinalize();
+              }}
+            >
+              {finalizePending ? 'Finalizing…' : 'Finalize event'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -584,11 +760,13 @@ function teamShort(game: Game, side: 'sideA' | 'sideB'): string {
 function ScoreRow({
   eventId,
   game,
+  locked,
   onEdit,
   onDelete,
 }: {
   eventId: string;
   game: Game;
+  locked: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -644,6 +822,7 @@ function ScoreRow({
             variant="outline"
             title="Delete bye"
             onClick={onDelete}
+            disabled={locked}
           >
             <Trash2 />
           </Button>
@@ -710,7 +889,7 @@ function ScoreRow({
       <TableCell>{teamShort(game, 'sideA')}</TableCell>
       <TableCell>{teamShort(game, 'sideB')}</TableCell>
       <TableCell>
-        <Select value={status} onValueChange={setStatus}>
+        <Select value={status} onValueChange={setStatus} disabled={locked}>
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
@@ -730,6 +909,7 @@ function ScoreRow({
           value={scoreA}
           onChange={(event) => setScoreA(event.target.value)}
           className="w-20"
+          disabled={locked}
         />
       </TableCell>
       <TableCell>
@@ -739,6 +919,7 @@ function ScoreRow({
           value={scoreB}
           onChange={(event) => setScoreB(event.target.value)}
           className="w-20"
+          disabled={locked}
         />
       </TableCell>
       <TableCell>
@@ -747,6 +928,7 @@ function ScoreRow({
           onValueChange={(value) =>
             setForfeitSide(value === 'none' ? '' : value)
           }
+          disabled={locked}
         >
           <SelectTrigger>
             <SelectValue placeholder="–" />
@@ -767,7 +949,7 @@ function ScoreRow({
                 size="sm"
                 variant="secondary"
                 onClick={() => saveResult('IN_PROGRESS')}
-                disabled={updateMutation.isPending}
+                disabled={locked || updateMutation.isPending}
               >
                 Start
               </Button>
@@ -777,7 +959,7 @@ function ScoreRow({
                 type="button"
                 size="sm"
                 onClick={() => saveResult('COMPLETED')}
-                disabled={updateMutation.isPending}
+                disabled={locked || updateMutation.isPending}
               >
                 Finish
               </Button>
@@ -787,7 +969,7 @@ function ScoreRow({
               size="sm"
               variant={status === 'IN_PROGRESS' ? 'outline' : 'default'}
               onClick={() => saveResult()}
-              disabled={updateMutation.isPending}
+              disabled={locked || updateMutation.isPending}
             >
               Save
             </Button>
@@ -797,7 +979,7 @@ function ScoreRow({
               variant="outline"
               title="Edit schedule"
               onClick={onEdit}
-              disabled={game.status !== 'SCHEDULED'}
+              disabled={locked || game.status !== 'SCHEDULED'}
             >
               <Pencil />
             </Button>
@@ -807,7 +989,7 @@ function ScoreRow({
               variant="outline"
               title="Delete game"
               onClick={onDelete}
-              disabled={!DELETABLE_STATUSES.has(game.status)}
+              disabled={locked || !DELETABLE_STATUSES.has(game.status)}
             >
               <Trash2 />
             </Button>
