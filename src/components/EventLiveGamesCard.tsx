@@ -1,0 +1,75 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { Game } from '@/hooks/useEvent';
+
+interface EventLiveGamesCardProps {
+  games: Game[];
+}
+
+function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
+  const entry = game[side];
+  if (entry.isBye) {
+    return 'BYE';
+  }
+  return entry.teamName ?? 'TBD';
+}
+
+function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
+  const liveGames = games.filter((game) => game.status === 'IN_PROGRESS');
+  if (liveGames.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-primary flex items-center gap-2">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+          </span>
+          Live now
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 md:grid-cols-2">
+        {liveGames.map((game) => (
+          <div key={game.gameNo} className="rounded-lg border p-4">
+            <div className="text-muted-foreground mb-3 flex items-center justify-between text-xs">
+              <span>
+                Round {game.round} · Game {game.gameNo}
+              </span>
+              <span className="font-semibold tracking-wide text-red-600 uppercase">
+                Live
+              </span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-4">
+                <span className="min-w-0 truncate">
+                  <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
+                    Home
+                  </span>
+                  {sideLabel(game, 'sideA')}
+                </span>
+                <span className="text-2xl font-bold tabular-nums">
+                  {game.scoreA ?? 0}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="min-w-0 truncate">
+                  <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
+                    Away
+                  </span>
+                  {sideLabel(game, 'sideB')}
+                </span>
+                <span className="text-2xl font-bold tabular-nums">
+                  {game.scoreB ?? 0}
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export { EventLiveGamesCard };

@@ -68,11 +68,21 @@ interface AdminScheduleConsoleProps {
 
 const RESULT_STATUSES = [
   'SCHEDULED',
+  'IN_PROGRESS',
   'COMPLETED',
   'FORFEIT',
   'DOUBLE_FORFEIT',
   'CANCELLED',
 ] as const;
+
+const RESULT_STATUS_LABELS: Record<(typeof RESULT_STATUSES)[number], string> = {
+  SCHEDULED: 'Scheduled',
+  IN_PROGRESS: 'Live',
+  COMPLETED: 'Completed',
+  FORFEIT: 'Forfeit',
+  DOUBLE_FORFEIT: 'Double forfeit',
+  CANCELLED: 'Cancelled',
+};
 
 const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
 
@@ -109,8 +119,10 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     0,
   );
   const nextRound = maxRound + 1;
-  const unplayedInLatestRound = qualifyingGames.filter(
-    (game) => game.round === maxRound && game.status === 'SCHEDULED',
+  const unresolvedInLatestRound = qualifyingGames.filter(
+    (game) =>
+      game.round === maxRound &&
+      (game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS'),
   ).length;
   const defaultRound = maxRound || 1;
   const defaultSeq =
@@ -235,11 +247,12 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 or confirm every score in the current round, then generate again
                 with Round blank to pair round {nextRound}.
               </p>
-              {unplayedInLatestRound > 0 ? (
+              {unresolvedInLatestRound > 0 ? (
                 <p className="text-amber-700">
-                  Round {maxRound} still has {unplayedInLatestRound} unplayed
-                  game{unplayedInLatestRound === 1 ? '' : 's'}. Generating the
-                  next round now will pair from incomplete standings.
+                  Round {maxRound} still has {unresolvedInLatestRound}{' '}
+                  unresolved game{unresolvedInLatestRound === 1 ? '' : 's'}.
+                  Generating the next round now will pair from incomplete
+                  standings.
                 </p>
               ) : null}
             </div>
@@ -609,9 +622,9 @@ function ScoreRow({
     );
   }
 
-  const onSave = () => {
+  const saveResult = (overrideStatus?: string) => {
     setSaveError(null);
-    let effectiveStatus = status;
+    let effectiveStatus = overrideStatus ?? status;
     if (effectiveStatus === 'SCHEDULED' && bothScoresEntered) {
       effectiveStatus = 'COMPLETED';
     } else if (effectiveStatus === 'COMPLETED' && !bothScoresEntered) {
@@ -626,6 +639,7 @@ function ScoreRow({
         body: {
           status: effectiveStatus as
             | 'SCHEDULED'
+            | 'IN_PROGRESS'
             | 'COMPLETED'
             | 'FORFEIT'
             | 'DOUBLE_FORFEIT'
@@ -669,7 +683,7 @@ function ScoreRow({
           <SelectContent>
             {RESULT_STATUSES.map((value) => (
               <SelectItem key={value} value={value}>
-                {value}
+                {RESULT_STATUS_LABELS[value]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -713,10 +727,21 @@ function ScoreRow({
       <TableCell>
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1">
+            {status === 'SCHEDULED' ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => saveResult('IN_PROGRESS')}
+                disabled={updateMutation.isPending}
+              >
+                Start
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
-              onClick={onSave}
+              onClick={() => saveResult()}
               disabled={updateMutation.isPending}
             >
               Save

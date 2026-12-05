@@ -108,7 +108,7 @@ export type Participation = {
 
 export type GamePhase = 'QUALIFYING' | 'PLAYOFF';
 
-export type GameStatus = 'SCHEDULED' | 'COMPLETED' | 'FORFEIT' | 'DOUBLE_FORFEIT' | 'CANCELLED' | 'BYE';
+export type GameStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'FORFEIT' | 'DOUBLE_FORFEIT' | 'CANCELLED' | 'BYE';
 
 export type GameFormat = 'ROUND_ROBIN' | 'SWISS';
 

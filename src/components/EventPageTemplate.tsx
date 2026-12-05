@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AssetImage } from '@/components/AssetImage';
 import { BackButton } from '@/components/BackButton';
 import { EventDetailsCard } from '@/components/EventRegDetailsCard';
+import { EventLiveGamesCard } from '@/components/EventLiveGamesCard';
 import { EventMediaSections } from '@/components/EventMediaSections';
 import { EventScheduleCard } from '@/components/EventScheduleCard';
 import { EventStandingsCard } from '@/components/EventStandingsCard';
@@ -577,6 +578,10 @@ function EventDetailsTemplate({ event }: { event: Event }) {
           </Card>
         ) : null}
       </div>
+
+      {!isLegacyScheduleEvent ? (
+        <EventLiveGamesCard games={gamesData?.games ?? []} />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
         {isLegacyScheduleEvent ? (
