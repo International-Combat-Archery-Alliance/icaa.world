@@ -28,6 +28,7 @@ import { teamColorBackground } from '@/lib/teamColors';
 
 const DEFAULT_PRIMARY_COLOR = '#E4572E';
 const DEFAULT_SECONDARY_COLOR = '#1D3557';
+const DEFAULT_TERTIARY_COLOR = '#F3C969';
 
 function AdminTeamsManager() {
   const {
@@ -45,7 +46,9 @@ function AdminTeamsManager() {
   const [homeCity, setHomeCity] = useState('');
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY_COLOR);
   const [secondaryColor, setSecondaryColor] = useState(DEFAULT_SECONDARY_COLOR);
+  const [tertiaryColor, setTertiaryColor] = useState(DEFAULT_TERTIARY_COLOR);
   const [useSecondary, setUseSecondary] = useState(false);
+  const [useTertiary, setUseTertiary] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
@@ -57,7 +60,11 @@ function AdminTeamsManager() {
   const [editSecondaryColor, setEditSecondaryColor] = useState(
     DEFAULT_SECONDARY_COLOR,
   );
+  const [editTertiaryColor, setEditTertiaryColor] = useState(
+    DEFAULT_TERTIARY_COLOR,
+  );
   const [editUseSecondary, setEditUseSecondary] = useState(false);
+  const [editUseTertiary, setEditUseTertiary] = useState(false);
 
   const teams = data?.pages.flatMap((page) => page.teams) ?? [];
 
@@ -70,8 +77,17 @@ function AdminTeamsManager() {
   const colorsFromState = (
     primary: string,
     secondary: string,
+    tertiary: string,
     useSecond: boolean,
-  ) => (useSecond ? [primary, secondary] : [primary]);
+    useThird: boolean,
+  ) => {
+    const colors = [primary];
+    if (useSecond) {
+      colors.push(secondary);
+      if (useThird) colors.push(tertiary);
+    }
+    return colors;
+  };
 
   const onCreate = () => {
     setError(null);
@@ -86,7 +102,13 @@ function AdminTeamsManager() {
         body: {
           name: name.trim(),
           homeCity: homeCity.trim(),
-          colors: colorsFromState(primaryColor, secondaryColor, useSecondary),
+          colors: colorsFromState(
+            primaryColor,
+            secondaryColor,
+            tertiaryColor,
+            useSecondary,
+            useTertiary,
+          ),
         } as Team,
       },
       {
@@ -95,7 +117,9 @@ function AdminTeamsManager() {
           setHomeCity('');
           setPrimaryColor(DEFAULT_PRIMARY_COLOR);
           setSecondaryColor(DEFAULT_SECONDARY_COLOR);
+          setTertiaryColor(DEFAULT_TERTIARY_COLOR);
           setUseSecondary(false);
+          setUseTertiary(false);
           setMessage('Team created.');
           invalidateTeams();
         },
@@ -116,7 +140,9 @@ function AdminTeamsManager() {
     setEditHomeCity(team.homeCity);
     setEditPrimaryColor(team.colors?.[0] ?? DEFAULT_PRIMARY_COLOR);
     setEditSecondaryColor(team.colors?.[1] ?? DEFAULT_SECONDARY_COLOR);
+    setEditTertiaryColor(team.colors?.[2] ?? DEFAULT_TERTIARY_COLOR);
     setEditUseSecondary((team.colors?.length ?? 0) > 1);
+    setEditUseTertiary((team.colors?.length ?? 0) > 2);
     setError(null);
     setMessage(null);
   };
@@ -139,7 +165,9 @@ function AdminTeamsManager() {
           colors: colorsFromState(
             editPrimaryColor,
             editSecondaryColor,
+            editTertiaryColor,
             editUseSecondary,
+            editUseTertiary,
           ),
           version: editingTeam.version,
         },
@@ -170,7 +198,7 @@ function AdminTeamsManager() {
             Create a team
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_auto_auto] xl:items-end">
+        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_auto_auto_auto] xl:items-end">
           <div className="space-y-2">
             <Label htmlFor="team-name">Team name</Label>
             <Input
@@ -214,7 +242,32 @@ function AdminTeamsManager() {
                 <input
                   type="checkbox"
                   checked={useSecondary}
-                  onChange={(event) => setUseSecondary(event.target.checked)}
+                  onChange={(event) => {
+                    setUseSecondary(event.target.checked);
+                    if (!event.target.checked) setUseTertiary(false);
+                  }}
+                />
+                Use
+              </label>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="team-tertiary-color">Tertiary</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="team-tertiary-color"
+                type="color"
+                value={tertiaryColor}
+                onChange={(event) => setTertiaryColor(event.target.value)}
+                disabled={!useTertiary}
+                className="w-16 p-1"
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={useTertiary}
+                  disabled={!useSecondary}
+                  onChange={(event) => setUseTertiary(event.target.checked)}
                 />
                 Use
               </label>
@@ -334,7 +387,7 @@ function AdminTeamsManager() {
                 onChange={(event) => setEditHomeCity(event.target.value)}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-team-primary">Primary color</Label>
                 <Input
@@ -346,7 +399,7 @@ function AdminTeamsManager() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-team-secondary">Secondary color</Label>
+                <Label htmlFor="edit-team-secondary">Secondary</Label>
                 <Input
                   id="edit-team-secondary"
                   type="color"
@@ -358,15 +411,40 @@ function AdminTeamsManager() {
                   className="w-full p-1"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-team-tertiary">Tertiary</Label>
+                <Input
+                  id="edit-team-tertiary"
+                  type="color"
+                  value={editTertiaryColor}
+                  onChange={(event) => setEditTertiaryColor(event.target.value)}
+                  disabled={!editUseTertiary}
+                  className="w-full p-1"
+                />
+              </div>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={editUseSecondary}
-                onChange={(event) => setEditUseSecondary(event.target.checked)}
-              />
-              Use a secondary color / gradient
-            </label>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={editUseSecondary}
+                  onChange={(event) => {
+                    setEditUseSecondary(event.target.checked);
+                    if (!event.target.checked) setEditUseTertiary(false);
+                  }}
+                />
+                Use a secondary color / gradient
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={editUseTertiary}
+                  disabled={!editUseSecondary}
+                  onChange={(event) => setEditUseTertiary(event.target.checked)}
+                />
+                Use a third color
+              </label>
+            </div>
           </div>
           {error !== null ? (
             <p className="text-destructive text-sm">{error}</p>
