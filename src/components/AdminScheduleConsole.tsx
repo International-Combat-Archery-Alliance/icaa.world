@@ -58,7 +58,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     setGeneratedCount(null);
     generateMutation.mutate(
       {
-        params: { path: { eventId } },
+        path: { eventId },
         body: {
           format,
           mirror: format === 'ROUND_ROBIN' ? mirror : undefined,
@@ -238,7 +238,7 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
     setSaveError(null);
     updateMutation.mutate(
       {
-        params: { path: { eventId, gameNo: game.gameNo } },
+        path: { eventId, gameNo: game.gameNo },
         body: {
           status: status as
             | 'SCHEDULED'
@@ -249,8 +249,9 @@ function ScoreRow({ eventId, game }: { eventId: string; game: Game }) {
             | 'BYE',
           scoreA: scoreA === '' ? null : Number(scoreA),
           scoreB: scoreB === '' ? null : Number(scoreB),
-          forfeitSide: forfeitSide === '' ? null : (forfeitSide as 'A' | 'B'),
-          version: game.version!,
+          forfeitSide:
+            forfeitSide === '' ? undefined : (forfeitSide as 'A' | 'B'),
+          version: game.version,
         },
       },
       {

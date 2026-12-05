@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import EventRegistrationTable from '@/components/EventRegistrationTable';
+import { AdminScheduleConsole } from '@/components/AdminScheduleConsole';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -69,15 +70,35 @@ import {
   KeyRound,
   PanelLeftClose,
   PanelLeftOpen,
+  Trophy,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-const adminTabGroups = [
+type AdminTabId =
+  | 'create-event'
+  | 'edit-event'
+  | 'view-registration'
+  | 'schedule'
+  | 'assets'
+  | 'articles'
+  | 'donations'
+  | 'polls'
+  | 'm2m-clients';
+
+interface AdminTab {
+  id: AdminTabId;
+  label: string;
+  icon: LucideIcon;
+}
+
+const adminTabGroups: { label: string; tabs: AdminTab[] }[] = [
   {
     label: 'Events',
     tabs: [
       { id: 'create-event', label: 'Create Event', icon: CalendarPlus },
       { id: 'edit-event', label: 'Edit Event', icon: CalendarCog },
       { id: 'view-registration', label: 'View Registration', icon: Users },
+      { id: 'schedule', label: 'Schedule & Scores', icon: Trophy },
     ],
   },
   {
@@ -98,15 +119,16 @@ const adminTabGroups = [
     label: 'System',
     tabs: [{ id: 'm2m-clients', label: 'M2M Clients', icon: KeyRound }],
   },
-] as const;
-
-type AdminTabId = (typeof adminTabGroups)[number]['tabs'][number]['id'];
+];
 
 export function AdminPage() {
   useTitle('Admin Panel - ICAA');
   const location = useLocation();
   const navigate = useNavigate();
   const [eventId, setEventId] = useState<string | undefined>(undefined);
+  const [scheduleEventId, setScheduleEventId] = useState<string | undefined>(
+    undefined,
+  );
   const [donationDateRange, setDonationDateRange] = useState<
     DateRange | undefined
   >(undefined);
@@ -247,6 +269,27 @@ export function AdminPage() {
                     <SignUpInfoCards eventId={eventId} />
                     <EventRegistrationTable eventId={eventId} />
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="schedule" className="mt-0">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Schedule &amp; Scores</CardTitle>
+                  <CardDescription>
+                    Select an event to generate its schedule, enter results, and
+                    review standings.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                  <SelectEvent setEventId={setScheduleEventId} />
+                  {scheduleEventId ? (
+                    <AdminScheduleConsole eventId={scheduleEventId} />
+                  ) : (
+                    <p className="text-muted-foreground text-sm">
+                      Select an event to manage its schedule.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -688,7 +731,7 @@ function PollRow({ poll, onEdit }: { poll: Poll; onEdit: () => void }) {
               )
                 return;
               deleteMutation.mutate(
-                { params: { path: { id: poll.id } } },
+                { path: { id: poll.id } },
                 { onSuccess: () => updatePollCache(poll) },
               );
             }}

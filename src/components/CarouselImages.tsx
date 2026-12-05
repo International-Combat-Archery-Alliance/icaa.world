@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useGetAssets } from '@/hooks/useAssets';
-import type { Asset } from '@/hooks/useAssets';
 import {
   Carousel,
   CarouselContent,
@@ -11,26 +10,30 @@ import {
 } from '@/components/ui/carousel';
 import { Skeleton } from '@/components/ui/skeleton';
 import Autoplay from 'embla-carousel-autoplay';
+import { assetImageUrl } from '@/lib/assetImage';
+import { isImageAsset } from '@/lib/assetUtils';
+import { GALLERY_CAROUSEL_LIMIT } from '@/lib/galleryLimits';
 import { cn } from '@/lib/utils';
-
-const isImageAsset = (asset: Asset): boolean => {
-  return (
-    asset.type === 'file' &&
-    asset.contentType.toLowerCase().startsWith('image/')
-  );
-};
 
 // Component to handle image loading with fade-in
 function CarouselImage({
   src,
+  fallbackSrc,
   alt,
   aspectRatio,
 }: {
   src: string;
+  fallbackSrc: string;
   alt: string;
   aspectRatio: string;
 }) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [currentSrc, setCurrentSrc] = useState(src);
+
+  useEffect(() => {
+    setCurrentSrc(src);
+    setIsLoaded(false);
+  }, [src]);
 
   return (
     <div
@@ -41,12 +44,17 @@ function CarouselImage({
     >
       {!isLoaded && <Skeleton className="absolute inset-0 rounded-lg" />}
       <img
-        src={src}
+        src={currentSrc}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         className={`h-full w-full object-cover transition-opacity duration-500 ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         }`}
         onLoad={() => setIsLoaded(true)}
+        onError={() => {
+          if (currentSrc !== fallbackSrc) setCurrentSrc(fallbackSrc);
+        }}
       />
     </div>
   );
@@ -70,14 +78,22 @@ interface CarouselImagesProps {
   autoplayDelay?: number;
   maxAssets?: number;
   className?: string;
+  autoplay?: boolean;
+  imageWidth?: number;
+  onImageClick?: (index: number) => void;
+  onSlideChange?: (index: number) => void;
 }
 
 export function CarouselImages({
   assetPath,
   aspectRatio = 'aspect-video',
   autoplayDelay = 10000,
-  maxAssets = 100,
+  maxAssets = GALLERY_CAROUSEL_LIMIT,
   className,
+  autoplay = true,
+  imageWidth = 960,
+  onImageClick,
+  onSlideChange,
 }: CarouselImagesProps) {
   const [api, setApi] = useState<CarouselApi>();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -88,9 +104,16 @@ export function CarouselImages({
     const allAssets = data?.pages.flatMap((page) => page.data) || [];
     return allAssets
       .filter(isImageAsset)
-      .map((asset) => ('url' in asset ? asset.url : ''))
-      .filter((url): url is string => url !== '');
-  }, [data]);
+      .slice(0, maxAssets)
+      .map((asset) => ({
+        original: asset.url,
+        src: assetImageUrl(asset.url, {
+          width: imageWidth,
+          fit: 'scale-down',
+        }),
+      }))
+      .filter((image) => image.original !== '');
+  }, [data, imageWidth, maxAssets]);
 
   const { preloadImages } = useImagePreloader();
 
@@ -101,19 +124,26 @@ export function CarouselImages({
     const nextIndex1 = (currentIndex + 1) % images.length;
     const nextIndex2 = (currentIndex + 2) % images.length;
 
-    preloadImages([images[nextIndex1], images[nextIndex2]]);
+    preloadImages([images[nextIndex1].src, images[nextIndex2].src]);
   }, [currentIndex, images, preloadImages]);
 
   // Track carousel index changes
   useEffect(() => {
     if (!api) return;
 
-    setCurrentIndex(api.selectedScrollSnap());
+    const handleSelect = () => {
+      const index = api.selectedScrollSnap();
+      setCurrentIndex(index);
+      onSlideChange?.(index);
+    };
 
-    api.on('select', () => {
-      setCurrentIndex(api.selectedScrollSnap());
-    });
-  }, [api]);
+    handleSelect();
+    api.on('select', handleSelect);
+
+    return () => {
+      api.off('select', handleSelect);
+    };
+  }, [api, onSlideChange]);
 
   if (isLoading) {
     return (
@@ -138,12 +168,16 @@ export function CarouselImages({
   return (
     <Carousel
       setApi={setApi}
-      plugins={[
-        Autoplay({
-          delay: autoplayDelay,
-          stopOnInteraction: false,
-        }),
-      ]}
+      plugins={
+        autoplay
+          ? [
+              Autoplay({
+                delay: autoplayDelay,
+                stopOnInteraction: false,
+              }),
+            ]
+          : undefined
+      }
       opts={{
         align: 'start',
         loop: true,
@@ -151,13 +185,30 @@ export function CarouselImages({
       className={cn('w-full', className)}
     >
       <CarouselContent>
-        {images.map((url, index) => (
+        {images.map((image, index) => (
           <CarouselItem key={index}>
-            <CarouselImage
-              src={url}
-              alt={`Combat archery photo ${index + 1}`}
-              aspectRatio={aspectRatio}
-            />
+            {onImageClick ? (
+              <button
+                type="button"
+                onClick={() => onImageClick(index)}
+                aria-label={`View photo ${index + 1}`}
+                className="focus-visible:ring-ring block w-full cursor-zoom-in rounded-lg focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+              >
+                <CarouselImage
+                  src={image.src}
+                  fallbackSrc={image.original}
+                  alt={`Combat archery photo ${index + 1}`}
+                  aspectRatio={aspectRatio}
+                />
+              </button>
+            ) : (
+              <CarouselImage
+                src={image.src}
+                fallbackSrc={image.original}
+                alt={`Combat archery photo ${index + 1}`}
+                aspectRatio={aspectRatio}
+              />
+            )}
           </CarouselItem>
         ))}
       </CarouselContent>

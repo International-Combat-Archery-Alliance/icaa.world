@@ -18,6 +18,7 @@ import {
   RefreshCw,
   ArrowUpDown,
 } from 'lucide-react';
+import { AssetImage } from '@/components/AssetImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -192,9 +193,7 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
 
     try {
       await deleteAssetMutation.mutateAsync({
-        params: {
-          query: { path: joinAssetPath(currentPath, selectedAsset.name) },
-        },
+        query: { path: joinAssetPath(currentPath, selectedAsset.name) },
       });
       await refetch();
       setSelectedAsset(null);
@@ -346,9 +345,7 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
           // Clean up the file metadata since the upload failed
           try {
             await deleteAssetMutation.mutateAsync({
-              params: {
-                query: { path: joinAssetPath(currentPath, file.name) },
-              },
+              query: { path: joinAssetPath(currentPath, file.name) },
             });
           } catch {
             // Ignore cleanup errors
@@ -390,9 +387,7 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
 
         await retryWithBackoff(() =>
           confirmUploadMutation.mutateAsync({
-            params: {
-              query: { path: joinAssetPath(currentPath, file.name) },
-            },
+            query: { path: joinAssetPath(currentPath, file.name) },
           }),
         );
 
@@ -464,9 +459,7 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
 
     try {
       const replaceResponse = await getReplaceUrlMutation.mutateAsync({
-        params: {
-          query: { path: assetPath },
-        },
+        query: { path: assetPath },
       });
 
       const formData = new FormData();
@@ -504,9 +497,7 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
       }
 
       await confirmUploadMutation.mutateAsync({
-        params: {
-          query: { path: assetPath },
-        },
+        query: { path: assetPath },
       });
 
       // Set cache buster to force browser to reload the image
@@ -721,9 +712,11 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
             >
               {isImageAsset(asset) && 'url' in asset ? (
                 <div className="mb-2">
-                  <img
-                    src={getAssetUrl(asset)}
+                  <AssetImage
+                    src={getAssetUrl(asset)!}
                     alt={asset.name}
+                    imageWidth={320}
+                    imageFit="scale-down"
                     className="h-32 w-full rounded object-cover"
                   />
                 </div>
@@ -803,9 +796,11 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
             >
               <div className="flex-shrink-0">
                 {isImageAsset(asset) && 'url' in asset ? (
-                  <img
-                    src={getAssetUrl(asset)}
+                  <AssetImage
+                    src={getAssetUrl(asset)!}
                     alt={asset.name}
+                    imageWidth={320}
+                    imageFit="scale-down"
                     className="h-10 w-10 rounded object-cover"
                   />
                 ) : (
@@ -873,9 +868,11 @@ export function AssetBrowser({ initialPath = '/' }: AssetBrowserProps) {
           <div className="flex gap-4">
             {isImageAsset(selectedAsset) && 'url' in selectedAsset && (
               <div className="flex-shrink-0">
-                <img
-                  src={getAssetUrl(selectedAsset)}
+                <AssetImage
+                  src={getAssetUrl(selectedAsset)!}
                   alt={selectedAsset.name}
+                  imageWidth={320}
+                  imageFit="scale-down"
                   className="h-48 w-48 rounded border bg-white object-contain"
                 />
               </div>
