@@ -184,6 +184,7 @@ function MatchFormatFields({
   onTargetScoreChange,
   onTimeLimitChange,
   onNotesChange,
+  title = 'Match format (optional)',
   disabled = false,
 }: {
   idPrefix: string;
@@ -193,11 +194,12 @@ function MatchFormatFields({
   onTargetScoreChange: (value: string) => void;
   onTimeLimitChange: (value: string) => void;
   onNotesChange: (value: string) => void;
+  title?: string;
   disabled?: boolean;
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Match format (optional)</p>
+      <p className="text-sm font-medium">{title}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label
           className="flex flex-col gap-1 text-sm"
@@ -269,9 +271,6 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
   const [numTeams, setNumTeams] = useState('');
-  const [playoffTargetScore, setPlayoffTargetScore] = useState('');
-  const [playoffTimeLimitMinutes, setPlayoffTimeLimitMinutes] = useState('');
-  const [playoffFormatNotes, setPlayoffFormatNotes] = useState('');
   const [playoffError, setPlayoffError] = useState<string | null>(null);
   const [playoffCount, setPlayoffCount] = useState<number | null>(null);
   // undefined = closed, null = create, Game = edit
@@ -438,22 +437,12 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       );
       return;
     }
-    const matchFormat = parseMatchFormat({
-      targetScore: playoffTargetScore,
-      timeLimitMinutes: playoffTimeLimitMinutes,
-      notes: playoffFormatNotes,
-    });
-    if (matchFormat.error !== null) {
-      setPlayoffError(matchFormat.error);
-      return;
-    }
     generatePlayoffsMutation.mutate(
       {
         path: { eventId },
         body: {
           type: 'SINGLE_ELIMINATION',
           numTeams: parsed,
-          matchFormat: matchFormat.value,
         },
       },
       {
@@ -555,6 +544,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           </div>
           <MatchFormatFields
             idPrefix="schedule-format"
+            title="Qualifying match format (optional)"
             targetScore={scheduleTargetScore}
             timeLimitMinutes={scheduleTimeLimitMinutes}
             notes={scheduleFormatNotes}
@@ -635,15 +625,9 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 : 'Generate playoff bracket'}
             </Button>
           </div>
-          <MatchFormatFields
-            idPrefix="playoff-format"
-            targetScore={playoffTargetScore}
-            timeLimitMinutes={playoffTimeLimitMinutes}
-            notes={playoffFormatNotes}
-            onTargetScoreChange={setPlayoffTargetScore}
-            onTimeLimitChange={setPlayoffTimeLimitMinutes}
-            onNotesChange={setPlayoffFormatNotes}
-          />
+          <p className="text-muted-foreground text-sm">
+            Match formats are set per round after the bracket is generated.
+          </p>
           {unresolvedQualifying > 0 ? (
             <p className="text-sm text-amber-700">
               {unresolvedQualifying} qualifying game
