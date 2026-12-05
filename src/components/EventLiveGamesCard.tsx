@@ -1,4 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TeamColorBar } from '@/components/TeamColorBar';
+import { useTeamColorMap } from '@/hooks/useEvent';
 import type { Game } from '@/hooks/useEvent';
 
 interface EventLiveGamesCardProps {
@@ -14,6 +16,7 @@ function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
 }
 
 function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
+  const teamColors = useTeamColorMap();
   const liveGames = games.filter((game) => game.status === 'IN_PROGRESS');
   if (liveGames.length === 0) {
     return null;
@@ -43,23 +46,35 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-4">
-                <span className="min-w-0 truncate">
-                  <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
-                    Home
-                  </span>
-                  {sideLabel(game, 'sideA')}
-                </span>
+                <div className="min-w-0">
+                  <div className="truncate">
+                    <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
+                      Home
+                    </span>
+                    {sideLabel(game, 'sideA')}
+                  </div>
+                  <TeamColorBar
+                    colors={teamColors.get(game.sideA.teamId ?? '')}
+                    className="mt-1 w-16"
+                  />
+                </div>
                 <span className="text-2xl font-bold tabular-nums">
                   {game.scoreA ?? '–'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="min-w-0 truncate">
-                  <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
-                    Away
-                  </span>
-                  {sideLabel(game, 'sideB')}
-                </span>
+                <div className="min-w-0">
+                  <div className="truncate">
+                    <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
+                      Away
+                    </span>
+                    {sideLabel(game, 'sideB')}
+                  </div>
+                  <TeamColorBar
+                    colors={teamColors.get(game.sideB.teamId ?? '')}
+                    className="mt-1 w-16"
+                  />
+                </div>
                 <span className="text-2xl font-bold tabular-nums">
                   {game.scoreB ?? '–'}
                 </span>

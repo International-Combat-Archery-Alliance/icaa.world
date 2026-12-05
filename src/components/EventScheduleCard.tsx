@@ -9,9 +9,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useGetGames, liveRevalidateInterval } from '@/hooks/useEvent';
+import {
+  useGetGames,
+  useTeamColorMap,
+  liveRevalidateInterval,
+} from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
+import { TeamColorBar } from '@/components/TeamColorBar';
 
 interface EventScheduleCardProps {
   eventId: string;
@@ -36,6 +41,7 @@ function scoreLabel(game: Game): string {
 function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetGames(eventId, revalidate);
+  const teamColors = useTeamColorMap();
 
   const games = data?.games ?? [];
   const rounds = groupGamesByRound(games);
@@ -142,20 +148,32 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                             ) : null}
                           </span>
                         </TableCell>
-                        <TableCell
-                          className="truncate text-center"
-                          title={sideLabel(game, 'sideA')}
-                        >
-                          {sideLabel(game, 'sideA')}
+                        <TableCell className="text-center">
+                          <div
+                            className="truncate"
+                            title={sideLabel(game, 'sideA')}
+                          >
+                            {sideLabel(game, 'sideA')}
+                          </div>
+                          <TeamColorBar
+                            colors={teamColors.get(game.sideA.teamId ?? '')}
+                            className="mx-auto mt-1 w-12"
+                          />
                         </TableCell>
                         <TableCell className="text-center whitespace-nowrap">
                           {scoreLabel(game)}
                         </TableCell>
-                        <TableCell
-                          className="truncate text-center"
-                          title={sideLabel(game, 'sideB')}
-                        >
-                          {sideLabel(game, 'sideB')}
+                        <TableCell className="text-center">
+                          <div
+                            className="truncate"
+                            title={sideLabel(game, 'sideB')}
+                          >
+                            {sideLabel(game, 'sideB')}
+                          </div>
+                          <TeamColorBar
+                            colors={teamColors.get(game.sideB.teamId ?? '')}
+                            className="mx-auto mt-1 w-12"
+                          />
                         </TableCell>
                       </TableRow>
                     ))}

@@ -8,9 +8,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useGetStandings, liveRevalidateInterval } from '@/hooks/useEvent';
+import {
+  useGetStandings,
+  useTeamColorMap,
+  liveRevalidateInterval,
+} from '@/hooks/useEvent';
 import type { Event } from '@/hooks/useEvent';
 import { formatTiebreakers } from '@/lib/tiebreakers';
+import { TeamColorBar } from '@/components/TeamColorBar';
 
 interface EventStandingsCardProps {
   eventId: string;
@@ -27,6 +32,7 @@ function EventStandingsCard({
 }: EventStandingsCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
+  const teamColors = useTeamColorMap();
 
   return (
     <Card className="self-start">
@@ -57,7 +63,13 @@ function EventStandingsCard({
                 {(data?.standings ?? []).map((row) => (
                   <TableRow key={row.teamId}>
                     <TableCell>{row.dns ? '–' : row.qualifyingRank}</TableCell>
-                    <TableCell>{row.teamName}</TableCell>
+                    <TableCell>
+                      <div>{row.teamName}</div>
+                      <TeamColorBar
+                        colors={teamColors.get(row.teamId)}
+                        className="mt-1 w-12"
+                      />
+                    </TableCell>
                     <TableCell>
                       {row.draws > 0
                         ? `${row.wins}-${row.draws}-${row.losses}`

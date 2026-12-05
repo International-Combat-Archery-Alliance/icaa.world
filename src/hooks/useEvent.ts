@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -93,6 +94,27 @@ export function useGetAllTeams() {
     initialPageParam: { query: { cursor: undefined } },
     getNextPageParam: (lastPage: GetEventsV1TeamsResponse) => lastPage.cursor,
   });
+}
+
+export function useTeamColorMap() {
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useGetAllTeams();
+
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  return useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const page of data?.pages ?? []) {
+      for (const team of page.teams) {
+        map.set(team.id, team.colors ?? []);
+      }
+    }
+    return map;
+  }, [data]);
 }
 
 export function useCreateTeam() {
