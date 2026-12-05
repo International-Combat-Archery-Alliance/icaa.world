@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Info, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DateTime } from 'luxon';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -448,6 +448,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <CardTitle className="text-primary">Finalize event</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          <div className="bg-muted/40 flex gap-3 rounded-md border p-3">
+            <Info className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">What finalizing does</p>
+              <p className="text-muted-foreground">
+                Finalizing marks the event complete and locks its schedule and
+                results. Score entry, schedule generation, and game edits are
+                disabled. All games must be completed or cancelled first, and
+                standings remain visible from the completed games.
+              </p>
+              <p className="text-muted-foreground">
+                There is no unfinalize action in this branch.
+              </p>
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Current status:</span>
             <Badge variant={isFinalized ? 'secondary' : 'outline'}>
