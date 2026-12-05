@@ -122,6 +122,29 @@ function errorText(error: unknown): string | null {
   return null;
 }
 
+// The event PATCH body is the writable Event shape, not the full response:
+// readOnly fields such as version, signUpStats, and championTeamId must not be
+// sent back. Keeping this in one place prevents a partial body from clearing
+// newer metadata such as playoffFieldSize or tiebreakers.
+function eventWriteBody(event: Event): Event {
+  return {
+    name: event.name,
+    location: event.location,
+    timeZone: event.timeZone,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    registrationCloseTime: event.registrationCloseTime,
+    registrationOptions: event.registrationOptions,
+    allowedTeamSizeRange: event.allowedTeamSizeRange,
+    status: event.status,
+    tiebreakers: event.tiebreakers,
+    rulesDocLink: event.rulesDocLink,
+    imageName: event.imageName,
+    media: event.media,
+    playoffFieldSize: event.playoffFieldSize,
+  } as Event;
+}
+
 function parseMatchFormat(input: {
   targetScore: string;
   timeLimitMinutes: string;
@@ -271,6 +294,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
   const [numTeams, setNumTeams] = useState('');
+  const [savingFieldSize, setSavingFieldSize] = useState(false);
+  const [fieldSizeMessage, setFieldSizeMessage] = useState<string | null>(null);
   const [playoffError, setPlayoffError] = useState<string | null>(null);
   const [playoffCount, setPlayoffCount] = useState<number | null>(null);
   // undefined = closed, null = create, Game = edit
@@ -313,6 +338,13 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const currentEvent = eventData?.event;
   const eventStatus = currentEvent?.status ?? 'OPENED';
   const isFinalized = eventStatus === 'FINALIZED';
+  const savedPlayoffFieldSize = currentEvent?.playoffFieldSize;
+
+  useEffect(() => {
+    setNumTeams(
+      savedPlayoffFieldSize != null ? String(savedPlayoffFieldSize) : '',
+    );
+  }, [savedPlayoffFieldSize]);
   const totalGames = gamesData?.games.length ?? 0;
   const unresolvedGames = (gamesData?.games ?? []).filter(
     (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
@@ -346,19 +378,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       }
 
       const body = {
-        name: latestEvent.name,
-        location: latestEvent.location,
-        timeZone: latestEvent.timeZone,
-        startTime: latestEvent.startTime,
-        endTime: latestEvent.endTime,
-        registrationCloseTime: latestEvent.registrationCloseTime,
-        registrationOptions: latestEvent.registrationOptions,
-        allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+        ...eventWriteBody(latestEvent),
         status: 'FINALIZED',
-        tiebreakers: latestEvent.tiebreakers,
-        rulesDocLink: latestEvent.rulesDocLink,
-        imageName: latestEvent.imageName,
-        media: latestEvent.media,
       } as Event;
 
       const response = await updateEvent.mutateAsync({
@@ -423,31 +444,90 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     );
   };
 
-  const onGeneratePlayoffs = () => {
+  const savePlayoffFieldSize = async (size: number | null) => {
+    // PATCH is a full event replacement. Refresh first so this tab cannot
+    // overwrite edits made since the event loaded.
+    const latest = await refetchEvent();
+    const latestEvent = latest.data?.event;
+    if (!latestEvent) {
+      throw new Error('Could not refresh the event. Try again.');
+    }
+    const response = await updateEvent.mutateAsync({
+      body: { ...eventWriteBody(latestEvent), playoffFieldSize: size } as Event,
+      path: { id: latestEvent.id },
+    });
+    updateEventCache(response.event);
+    return response.event;
+  };
+
+  const onSavePlayoffFieldSize = async () => {
     setPlayoffError(null);
-    setPlayoffCount(null);
+    setFieldSizeMessage(null);
     const trimmed = numTeams.trim();
-    const parsed = trimmed === '' ? undefined : Number(trimmed);
+    const parsed = trimmed === '' ? null : Number(trimmed);
     if (
-      parsed !== undefined &&
+      parsed !== null &&
       (!Number.isInteger(parsed) || parsed < 3 || parsed > 16)
     ) {
       setPlayoffError(
-        'Number of teams must be a whole number between 3 and 16, or blank for every qualified team.',
+        'Playoff field size must be a whole number between 3 and 16, or blank for every eligible team.',
       );
       return;
     }
+    setSavingFieldSize(true);
+    try {
+      await savePlayoffFieldSize(parsed);
+      setFieldSizeMessage(
+        parsed === null
+          ? 'Playoff field size cleared.'
+          : `Playoff field size saved: ${parsed} teams.`,
+      );
+    } catch (error) {
+      setPlayoffError(
+        errorText(error) ?? 'Could not save the playoff field size.',
+      );
+    } finally {
+      setSavingFieldSize(false);
+    }
+  };
+
+  const onGeneratePlayoffs = async () => {
+    setPlayoffError(null);
+    setPlayoffCount(null);
+    setFieldSizeMessage(null);
+    const trimmed = numTeams.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+    if (
+      parsed !== null &&
+      (!Number.isInteger(parsed) || parsed < 3 || parsed > 16)
+    ) {
+      setPlayoffError(
+        'Playoff field size must be a whole number between 3 and 16, or blank for every eligible team.',
+      );
+      return;
+    }
+
+    setSavingFieldSize(true);
+    try {
+      await savePlayoffFieldSize(parsed);
+    } catch (error) {
+      setPlayoffError(
+        errorText(error) ?? 'Could not save the playoff field size.',
+      );
+      setSavingFieldSize(false);
+      return;
+    }
+    setSavingFieldSize(false);
+
     generatePlayoffsMutation.mutate(
       {
         path: { eventId },
-        body: {
-          type: 'SINGLE_ELIMINATION',
-          numTeams: parsed,
-        },
+        body: { type: 'SINGLE_ELIMINATION' },
       },
       {
         onSuccess: (response) => {
           setPlayoffCount(response.games?.length ?? 0);
+          invalidateSchedule(eventId);
         },
         onError: (error) => {
           setPlayoffError(
@@ -599,35 +679,58 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
             <label
               className="flex flex-col gap-1 text-sm"
-              htmlFor="playoff-num-teams"
+              htmlFor="playoff-field-size"
             >
-              Teams (blank = all qualified)
+              Playoff field size
               <Input
-                id="playoff-num-teams"
+                id="playoff-field-size"
                 type="number"
                 min={3}
                 max={16}
+                placeholder="All eligible"
                 value={numTeams}
                 onChange={(event) => {
                   setNumTeams(event.target.value);
                   setPlayoffError(null);
                   setPlayoffCount(null);
+                  setFieldSizeMessage(null);
                 }}
                 className="w-40"
               />
             </label>
             <Button
+              type="button"
+              variant="outline"
+              onClick={onSavePlayoffFieldSize}
+              disabled={isFinalized || savingFieldSize}
+            >
+              {savingFieldSize ? 'Saving…' : 'Save field size'}
+            </Button>
+            <Button
               onClick={onGeneratePlayoffs}
-              disabled={generatePlayoffsMutation.isPending}
+              disabled={
+                isFinalized ||
+                savingFieldSize ||
+                generatePlayoffsMutation.isPending
+              }
             >
               {generatePlayoffsMutation.isPending
                 ? 'Generating…'
                 : 'Generate playoff bracket'}
             </Button>
           </div>
+          <p className="text-muted-foreground text-xs">
+            {numTeams.trim() === ''
+              ? 'Leave blank to include every eligible team.'
+              : `Top ${numTeams} teams qualify.`}{' '}
+            The public projected bracket uses this setting.
+          </p>
           <p className="text-muted-foreground text-sm">
             Match formats are set per round after the bracket is generated.
           </p>
+          {fieldSizeMessage !== null ? (
+            <p className="text-sm text-green-700">{fieldSizeMessage}</p>
+          ) : null}
           {unresolvedQualifying > 0 ? (
             <p className="text-sm text-amber-700">
               {unresolvedQualifying} qualifying game
@@ -1117,19 +1220,8 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
     }
 
     const body = {
-      name: latestEvent.name,
-      location: latestEvent.location,
-      timeZone: latestEvent.timeZone,
-      startTime: latestEvent.startTime,
-      endTime: latestEvent.endTime,
-      registrationCloseTime: latestEvent.registrationCloseTime,
-      registrationOptions: latestEvent.registrationOptions,
-      allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
-      status: latestEvent.status,
+      ...eventWriteBody(latestEvent),
       tiebreakers: order,
-      rulesDocLink: latestEvent.rulesDocLink,
-      imageName: latestEvent.imageName,
-      media: latestEvent.media,
     } as Event;
 
     updateEvent.mutate(

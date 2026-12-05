@@ -28,6 +28,7 @@ import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 interface EventScheduleCardProps {
   eventId: string;
   eventStatus: Event['status'];
+  hasProjectedPlayoffs?: boolean;
 }
 
 function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
@@ -45,7 +46,11 @@ function scoreLabel(game: Game): string {
   return `${game.scoreA ?? '–'} – ${game.scoreB ?? '–'}`;
 }
 
-function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
+function EventScheduleCard({
+  eventId,
+  eventStatus,
+  hasProjectedPlayoffs = false,
+}: EventScheduleCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetGames(eventId, revalidate);
   const teamColors = useTeamColorMap(eventId);
@@ -56,7 +61,8 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   // event has no qualifying games at all.
   const qualifyingGames = allGames.filter((game) => game.phase !== 'PLAYOFF');
   const games = qualifyingGames.length > 0 ? qualifyingGames : allGames;
-  const hasPlayoffs = allGames.some((game) => game.phase === 'PLAYOFF');
+  const hasPlayoffs =
+    hasProjectedPlayoffs || allGames.some((game) => game.phase === 'PLAYOFF');
   const rounds = groupGamesByRound(games);
   const hasSchedule = games.length > 0;
   const scheduleTitle = hasPlayoffs ? 'Qualifying Schedule' : 'Schedule';

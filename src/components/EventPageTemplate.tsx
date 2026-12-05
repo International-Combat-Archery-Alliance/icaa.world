@@ -496,8 +496,17 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     event.id === '78af69ec-e323-436b-96b6-1b5dc9acf46b';
   const isBoston2026 = event.id === 'fa5aa500-a528-4213-9b48-c318d549ad85';
   const isCircuit27 = event.id === '9e21aa2c-0a06-4d12-910c-08eab8ddd556';
+  // Dark-launch switch for the API-backed schedule/standings/playoffs UI.
+  // Production defaults to the legacy layout until the circuit work lands.
+  // The special-event branches stay reachable in either mode: they render the
+  // hand-maintained results images for Boston and circuit events.
+  const newEventUIEnabled = import.meta.env.VITE_ENABLE_NEW_EVENT_UI === 'true';
   const isLegacyScheduleEvent =
-    isBostonPlayInEvent || isBostonChampionships || isBoston2026 || isCircuit27;
+    !newEventUIEnabled ||
+    isBostonPlayInEvent ||
+    isBostonChampionships ||
+    isBoston2026 ||
+    isCircuit27;
   // Live schedule view: revalidate games + standings while IN_PROGRESS.
   // Shared query cache with the cards below, so no extra requests.
   const revalidate = liveRevalidateInterval(event.status);
@@ -510,6 +519,14 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     : gamesLoading
       ? undefined
       : (gamesData?.games ?? []).length > 0;
+  const hasOfficialBracket =
+    !isLegacyScheduleEvent &&
+    (gamesData?.games ?? []).some((game) => game.phase === 'PLAYOFF');
+  const showProjectedBracket =
+    !isLegacyScheduleEvent &&
+    event.status === 'IN_PROGRESS' &&
+    !hasOfficialBracket &&
+    (event.playoffFieldSize ?? 0) >= 3;
   const rulesDocUrl = event.rulesDocLink
     ? parseSafeHttpUrl(event.rulesDocLink)
     : null;
@@ -588,7 +605,17 @@ function EventDetailsTemplate({ event }: { event: Event }) {
         />
       ) : null}
 
-      <EventBracketCard eventId={event.id} eventStatus={event.status} />
+      {hasOfficialBracket ? (
+        <EventBracketCard eventId={event.id} eventStatus={event.status} />
+      ) : null}
+
+      {showProjectedBracket ? (
+        <EventBracketCard
+          eventId={event.id}
+          eventStatus={event.status}
+          mode="projected"
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
         {isLegacyScheduleEvent ? (
@@ -833,7 +860,11 @@ function EventDetailsTemplate({ event }: { event: Event }) {
             </Card>
           </div>
         ) : (
-          <EventScheduleCard eventId={event.id} eventStatus={event.status} />
+          <EventScheduleCard
+            eventId={event.id}
+            eventStatus={event.status}
+            hasProjectedPlayoffs={showProjectedBracket}
+          />
         )}
       </div>
 

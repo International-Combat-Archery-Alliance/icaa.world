@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   liveRevalidateInterval,
   useGetBracket,
+  useGetProjectedBracket,
   useTeamColorMap,
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
@@ -32,6 +33,7 @@ import { matchFormatLabel, matchFormatTitle } from '@/lib/matchFormat';
 interface EventBracketCardProps {
   eventId: string;
   eventStatus: Event['status'];
+  mode?: 'official' | 'projected';
 }
 
 const MEDAL_TEXT: Record<number, string> = {
@@ -184,16 +186,34 @@ function PlacementList({
   );
 }
 
-function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
+function EventBracketCard({
+  eventId,
+  eventStatus,
+  mode = 'official',
+}: EventBracketCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
-  const { data, isLoading, isError } = useGetBracket(eventId, revalidate);
+  const official = useGetBracket(
+    mode === 'official' ? eventId : undefined,
+    revalidate,
+  );
+  const projected = useGetProjectedBracket(
+    mode === 'projected' ? eventId : undefined,
+    revalidate,
+  );
+  const { data, isLoading, isError } =
+    mode === 'projected' ? projected : official;
   const teamColors = useTeamColorMap(eventId);
+  const title = mode === 'projected' ? 'Projected playoffs' : 'Playoffs';
+  const description =
+    mode === 'projected'
+      ? 'Updates as qualifying results come in. The official bracket is generated after qualifying.'
+      : 'Single-elimination bracket seeded from the qualifying standings.';
 
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-primary">Playoffs</CardTitle>
+          <CardTitle className="text-primary">{title}</CardTitle>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-40 w-full" />
@@ -208,10 +228,13 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
   }
 
   if (isError) {
+    if (mode === 'projected') {
+      return null;
+    }
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-primary">Playoffs</CardTitle>
+          <CardTitle className="text-primary">{title}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground text-sm">
@@ -229,13 +252,16 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-primary">Playoffs</CardTitle>
-        <CardDescription>
-          Single-elimination bracket seeded from the qualifying standings.
-        </CardDescription>
+        <CardTitle className="text-primary flex items-center gap-2">
+          {title}
+          {mode === 'projected' ? (
+            <Badge variant="secondary">Projected</Badge>
+          ) : null}
+        </CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        {champion ? (
+        {mode === 'official' && champion ? (
           <div className="mb-4 flex items-center gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
             <Trophy className="size-5 shrink-0 text-amber-500" />
             <TeamInitialsBadge
@@ -291,7 +317,7 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
           </div>
         </div>
 
-        {data && data.placement.length > 0 ? (
+        {mode === 'official' && data && data.placement.length > 0 ? (
           <PlacementList placement={data.placement} teamColors={teamColors} />
         ) : null}
       </CardContent>
