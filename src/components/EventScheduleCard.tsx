@@ -115,7 +115,10 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                             className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
                           >
                             {roundLabel(group)}
-                            {formatSummary ? ` · ${formatSummary}` : ''}
+                            {scheduleFormatSummary === 'Mixed match formats' &&
+                            formatSummary
+                              ? ` · ${formatSummary}`
+                              : ''}
                           </TableCell>
                         </TableRow>
                         {group.games.map((game) => (
@@ -185,7 +188,10 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                   <section key={group.key}>
                     <h3 className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
                       {roundLabel(group)}
-                      {formatSummary ? ` · ${formatSummary}` : ''}
+                      {scheduleFormatSummary === 'Mixed match formats' &&
+                      formatSummary
+                        ? ` · ${formatSummary}`
+                        : ''}
                     </h3>
                     <div className="divide-y">
                       {group.games.map((game) => (
