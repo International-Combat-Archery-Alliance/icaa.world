@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoErrors, DeleteEventsV1EventIdGamesGameNoResponses, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdErrors, DeleteEventsV1EventIdTeamsTeamIdResponses, GetEventsV1Data, GetEventsV1Errors, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesErrors, GetEventsV1EventIdGamesResponses, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsErrors, GetEventsV1EventIdRegistrationsResponses, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsErrors, GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsErrors, GetEventsV1EventIdTeamsResponses, GetEventsV1IdData, GetEventsV1IdErrors, GetEventsV1IdResponses, GetEventsV1Responses, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdErrors, GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsData, GetEventsV1TeamsErrors, GetEventsV1TeamsResponses, PatchEventsV1IdData, PatchEventsV1IdErrors, PatchEventsV1IdResponses, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdErrors, PatchEventsV1TeamsByIdTeamIdResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailErrors, PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteErrors, PostEventsV1AdminTestMailerliteResponses, PostEventsV1Data, PostEventsV1Errors, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesErrors, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateErrors, PostEventsV1EventIdGamesGenerateResponses, PostEventsV1EventIdGamesResponses, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterErrors, PostEventsV1EventIdRegisterResponses, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsErrors, PostEventsV1EventIdRegistrationsResponses, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedErrors, PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1Responses, PostEventsV1TeamsData, PostEventsV1TeamsErrors, PostEventsV1TeamsResponses, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoErrors, PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultErrors, PutEventsV1EventIdGamesGameNoResultResponses } from './types.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoErrors, DeleteEventsV1EventIdGamesGameNoResponses, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdErrors, DeleteEventsV1EventIdTeamsTeamIdResponses, GetEventsV1Data, GetEventsV1Errors, GetEventsV1EventIdBracketData, GetEventsV1EventIdBracketErrors, GetEventsV1EventIdBracketResponses, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesErrors, GetEventsV1EventIdGamesResponses, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsErrors, GetEventsV1EventIdRegistrationsResponses, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsErrors, GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsErrors, GetEventsV1EventIdTeamsResponses, GetEventsV1IdData, GetEventsV1IdErrors, GetEventsV1IdResponses, GetEventsV1Responses, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdErrors, GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsData, GetEventsV1TeamsErrors, GetEventsV1TeamsResponses, PatchEventsV1IdData, PatchEventsV1IdErrors, PatchEventsV1IdResponses, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdErrors, PatchEventsV1TeamsByIdTeamIdResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailErrors, PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteErrors, PostEventsV1AdminTestMailerliteResponses, PostEventsV1Data, PostEventsV1Errors, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesErrors, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateErrors, PostEventsV1EventIdGamesGenerateResponses, PostEventsV1EventIdGamesResponses, PostEventsV1EventIdPlayoffsGenerateData, PostEventsV1EventIdPlayoffsGenerateErrors, PostEventsV1EventIdPlayoffsGenerateResponses, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterErrors, PostEventsV1EventIdRegisterResponses, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsErrors, PostEventsV1EventIdRegistrationsResponses, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedErrors, PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1Responses, PostEventsV1TeamsData, PostEventsV1TeamsErrors, PostEventsV1TeamsResponses, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoErrors, PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultErrors, PutEventsV1EventIdGamesGameNoResultResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -256,6 +256,32 @@ export const putEventsV1EventIdGamesGameNoResult = <ThrowOnError extends boolean
         ...options.headers
     }
 });
+
+/**
+ * Generate a single-elimination playoff bracket
+ *
+ * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), optionally trims to numTeams, then replaces every unplayed PLAYOFF row with a fresh bracket. Refused once a playoff game holds a result. Only SINGLE_ELIMINATION is supported.
+ */
+export const postEventsV1EventIdPlayoffsGenerate = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdPlayoffsGenerateData, ThrowOnError>): RequestResult<PostEventsV1EventIdPlayoffsGenerateResponses, PostEventsV1EventIdPlayoffsGenerateErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdPlayoffsGenerateResponses, PostEventsV1EventIdPlayoffsGenerateErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/{eventId}/playoffs/generate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get an event's playoff bracket
+ *
+ * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement is empty while the bracket is unresolved or absent.
+ */
+export const getEventsV1EventIdBracket = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket', ...options });
 
 /**
  * Get derived standings
