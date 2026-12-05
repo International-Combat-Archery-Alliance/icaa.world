@@ -44,9 +44,9 @@ import {
   useCreateGame,
   useDeleteGame,
   useGenerateSchedule,
+  useGetAllTeams,
   useGetEvent,
   useGetGames,
-  useGetTeams,
   useInvalidateEventSchedule,
   useUpdateEvent,
   useUpdateEventDataAfterMutate,
@@ -94,7 +94,12 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     false,
   );
   const { data: eventData } = useGetEvent(eventId);
-  const { data: teamsData } = useGetTeams();
+  const {
+    data: teamsData,
+    hasNextPage: hasMoreTeams,
+    fetchNextPage: fetchMoreTeams,
+    isFetchingNextPage: isFetchingMoreTeams,
+  } = useGetAllTeams();
   const generateMutation = useGenerateSchedule();
   const deleteMutation = useDeleteGame();
 
@@ -111,7 +116,13 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [deletingGame, setDeletingGame] = useState<Game | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const teams: Team[] = teamsData?.teams ?? [];
+  const teams: Team[] = teamsData?.pages.flatMap((page) => page.teams) ?? [];
+
+  useEffect(() => {
+    if (hasMoreTeams && !isFetchingMoreTeams) {
+      void fetchMoreTeams();
+    }
+  }, [hasMoreTeams, isFetchingMoreTeams, fetchMoreTeams]);
   const rounds = groupGamesByRound(gamesData?.games ?? []);
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
@@ -958,7 +969,13 @@ function GameEditorDialog({
               <SelectContent>
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
-                    {team.name}
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="border-border h-3 w-3 shrink-0 rounded-full border"
+                        style={{ backgroundColor: team.color ?? '#CBD5E1' }}
+                      />
+                      {team.name}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -973,7 +990,13 @@ function GameEditorDialog({
               <SelectContent>
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
-                    {team.name}
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="border-border h-3 w-3 shrink-0 rounded-full border"
+                        style={{ backgroundColor: team.color ?? '#CBD5E1' }}
+                      />
+                      {team.name}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>

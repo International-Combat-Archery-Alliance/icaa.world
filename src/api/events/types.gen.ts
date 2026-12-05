@@ -82,11 +82,26 @@ export type Team = {
     homeCity: string;
     status: TeamStatus;
     /**
+     * Optional hex color used for quick visual identification.
+     */
+    color?: string | null;
+    /**
      * Player UUID of the captain. Nullable in the MVP; unverified until player-profiles lands.
      */
     captainPlayerId?: string | null;
     readonly createdAt?: string;
     readonly updatedAt?: string;
+};
+
+export type TeamColorUpdateRequest = {
+    /**
+     * New display color, or null to clear it.
+     */
+    color?: string | null;
+    /**
+     * Expected team version for optimistic concurrency.
+     */
+    version: number;
 };
 
 /**
@@ -590,6 +605,50 @@ export type GetEventsV1TeamsByIdTeamIdResponses = {
 };
 
 export type GetEventsV1TeamsByIdTeamIdResponse = GetEventsV1TeamsByIdTeamIdResponses[keyof GetEventsV1TeamsByIdTeamIdResponses];
+
+export type PatchEventsV1TeamsByIdTeamIdData = {
+    body: TeamColorUpdateRequest;
+    path: {
+        /**
+         * ID of the team
+         */
+        teamId: string;
+    };
+    query?: never;
+    url: '/events/v1/teams/by-id/{teamId}';
+};
+
+export type PatchEventsV1TeamsByIdTeamIdErrors = {
+    /**
+     * Invalid color or body.
+     */
+    400: Error;
+    /**
+     * Team not found.
+     */
+    404: Error;
+    /**
+     * Concurrent modification; refetch and retry.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PatchEventsV1TeamsByIdTeamIdError = PatchEventsV1TeamsByIdTeamIdErrors[keyof PatchEventsV1TeamsByIdTeamIdErrors];
+
+export type PatchEventsV1TeamsByIdTeamIdResponses = {
+    /**
+     * The updated team.
+     */
+    200: {
+        team: Team;
+    };
+};
+
+export type PatchEventsV1TeamsByIdTeamIdResponse = PatchEventsV1TeamsByIdTeamIdResponses[keyof PatchEventsV1TeamsByIdTeamIdResponses];
 
 export type PostEventsV1EventIdTeamsTeamIdSeedData = {
     body?: never;

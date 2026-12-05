@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/select';
 import EventRegistrationTable from '@/components/EventRegistrationTable';
 import { AdminScheduleConsole } from '@/components/AdminScheduleConsole';
+import { AdminTeamsManager } from '@/components/AdminTeamsManager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,6 +72,7 @@ import {
   KeyRound,
   PanelLeftClose,
   PanelLeftOpen,
+  Shield,
   Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -79,6 +81,7 @@ type AdminTabId =
   | 'create-event'
   | 'edit-event'
   | 'view-registration'
+  | 'teams'
   | 'schedule'
   | 'assets'
   | 'articles'
@@ -99,6 +102,7 @@ const adminTabGroups: { label: string; tabs: AdminTab[] }[] = [
       { id: 'create-event', label: 'Create Event', icon: CalendarPlus },
       { id: 'edit-event', label: 'Edit Event', icon: CalendarCog },
       { id: 'view-registration', label: 'View Registration', icon: Users },
+      { id: 'teams', label: 'Teams', icon: Shield },
       { id: 'schedule', label: 'Schedule & Scores', icon: Trophy },
     ],
   },
@@ -279,6 +283,9 @@ export function AdminPage() {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+            <TabsContent value="teams" className="mt-0">
+              <AdminTeamsManager />
             </TabsContent>
             <TabsContent value="schedule" className="mt-0">
               <Card>

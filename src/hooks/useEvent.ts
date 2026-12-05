@@ -15,12 +15,14 @@ import {
   getEventsV1IdOptions,
   getEventsV1IdQueryKey,
   getEventsV1InfiniteOptions,
-  getEventsV1TeamsOptions,
+  getEventsV1TeamsInfiniteOptions,
   patchEventsV1IdMutation,
+  patchEventsV1TeamsByIdTeamIdMutation,
   postEventsV1EventIdGamesGenerateMutation,
   postEventsV1EventIdGamesMutation,
   postEventsV1EventIdRegistrationsMutation,
   postEventsV1Mutation,
+  postEventsV1TeamsMutation,
   putEventsV1EventIdGamesGameNoMutation,
   putEventsV1EventIdGamesGameNoResultMutation,
 } from '@/api/events/@tanstack/react-query.gen';
@@ -31,6 +33,7 @@ import type {
   Game,
   GetEventsV1EventIdRegistrationsResponse,
   GetEventsV1Response,
+  GetEventsV1TeamsResponse,
   Standing,
   Team,
 } from '@/api/events';
@@ -84,10 +87,20 @@ export function useGetEvents(limit: number = 10) {
   });
 }
 
-export function useGetTeams(limit: number = 50) {
-  return useQuery({
-    ...getEventsV1TeamsOptions({ query: { limit } }),
+export function useGetAllTeams() {
+  return useInfiniteQuery({
+    ...getEventsV1TeamsInfiniteOptions({ query: { limit: 50 } }),
+    initialPageParam: { query: { cursor: undefined } },
+    getNextPageParam: (lastPage: GetEventsV1TeamsResponse) => lastPage.cursor,
   });
+}
+
+export function useCreateTeam() {
+  return useMutation(postEventsV1TeamsMutation());
+}
+
+export function useUpdateTeamColor() {
+  return useMutation(patchEventsV1TeamsByIdTeamIdMutation());
 }
 
 export function useUpdateEventDataAfterMutate() {
