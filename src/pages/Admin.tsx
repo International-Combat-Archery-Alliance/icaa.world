@@ -297,7 +297,10 @@ export function AdminPage() {
                     onEventIdChange={setScheduleEventId}
                   />
                   {scheduleEventId ? (
-                    <AdminScheduleConsole eventId={scheduleEventId} />
+                    <AdminScheduleConsole
+                      key={scheduleEventId}
+                      eventId={scheduleEventId}
+                    />
                   ) : (
                     <p className="text-muted-foreground text-sm">
                       Select an event to manage its schedule.

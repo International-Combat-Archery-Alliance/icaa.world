@@ -59,7 +59,9 @@ function EventStandingsCard({
                     <TableCell>{row.dns ? '–' : row.qualifyingRank}</TableCell>
                     <TableCell>{row.teamName}</TableCell>
                     <TableCell>
-                      {row.wins}-{row.losses}
+                      {row.draws > 0
+                        ? `${row.wins}-${row.draws}-${row.losses}`
+                        : `${row.wins}-${row.losses}`}
                     </TableCell>
                     <TableCell>{row.net}</TableCell>
                     <TableCell>{row.pf}</TableCell>

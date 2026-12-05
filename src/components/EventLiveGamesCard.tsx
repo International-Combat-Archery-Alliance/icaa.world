@@ -50,7 +50,7 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
                   {sideLabel(game, 'sideA')}
                 </span>
                 <span className="text-2xl font-bold tabular-nums">
-                  {game.scoreA ?? 0}
+                  {game.scoreA ?? '–'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -61,7 +61,7 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
                   {sideLabel(game, 'sideB')}
                 </span>
                 <span className="text-2xl font-bold tabular-nums">
-                  {game.scoreB ?? 0}
+                  {game.scoreB ?? '–'}
                 </span>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { DateTime } from 'luxon';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -92,6 +93,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     eventId,
     false,
   );
+  const { data: eventData } = useGetEvent(eventId);
   const { data: teamsData } = useGetTeams();
   const generateMutation = useGenerateSchedule();
   const deleteMutation = useDeleteGame();
@@ -342,6 +344,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           if (!open) setEditorGame(undefined);
         }}
         teams={teams}
+        eventTimeZone={eventData?.event.timeZone}
         defaultRound={defaultRound}
         defaultSeq={defaultSeq}
         onSaved={() => invalidateSchedule(eventId)}
@@ -362,6 +365,12 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               Delete game {deletingGame?.gameNo}?
             </AlertDialogTitle>
             <AlertDialogDescription>
+              {deletingGame
+                ? `${teamShort(deletingGame, 'sideA')} vs ${teamShort(
+                    deletingGame,
+                    'sideB',
+                  )}, round ${deletingGame.round}. `
+                : ''}
               Only unplayed games can be deleted. Recorded results are never
               removed.
             </AlertDialogDescription>
@@ -390,7 +399,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
 }
 
 function TiebreakerEditor({ eventId }: { eventId: string }) {
-  const { data, isLoading, isError } = useGetEvent(eventId);
+  const { data, isLoading, isError, refetch } = useGetEvent(eventId);
   const updateEvent = useUpdateEvent();
   const updateEventCache = useUpdateEventDataAfterMutate();
   const [order, setOrder] = useState<Tiebreaker[]>(DEFAULT_TIEBREAKERS);
@@ -422,7 +431,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
     return null;
   }
 
-  const onSave = () => {
+  const onSave = async () => {
     setMessage(null);
     setError(null);
     if (new Set(order).size !== order.length) {
@@ -430,27 +439,36 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
       return;
     }
 
+    // PATCH is a full event replacement. Refresh first so a stale schedule-tab
+    // snapshot cannot overwrite unrelated edits made since the event loaded.
+    const latest = await refetch();
+    const latestEvent = latest.data?.event;
+    if (!latestEvent) {
+      setError('Could not refresh the event. Try again.');
+      return;
+    }
+
     const body = {
-      name: event.name,
-      location: event.location,
-      timeZone: event.timeZone,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      registrationCloseTime: event.registrationCloseTime,
-      registrationOptions: event.registrationOptions,
-      allowedTeamSizeRange: event.allowedTeamSizeRange,
-      status: event.status,
+      name: latestEvent.name,
+      location: latestEvent.location,
+      timeZone: latestEvent.timeZone,
+      startTime: latestEvent.startTime,
+      endTime: latestEvent.endTime,
+      registrationCloseTime: latestEvent.registrationCloseTime,
+      registrationOptions: latestEvent.registrationOptions,
+      allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+      status: latestEvent.status,
       tiebreakers: order,
-      rulesDocLink: event.rulesDocLink,
-      imageName: event.imageName,
-      media: event.media,
+      rulesDocLink: latestEvent.rulesDocLink,
+      imageName: latestEvent.imageName,
+      media: latestEvent.media,
     } as Event;
 
     updateEvent.mutate(
-      { body, path: { id: event.id } },
+      { body, path: { id: latestEvent.id } },
       {
         onSuccess: () => {
-          updateEventCache({ ...event, tiebreakers: order });
+          updateEventCache({ ...latestEvent, tiebreakers: order });
           setMessage('Tiebreaker order saved.');
         },
         onError: (mutationError: unknown) => {
@@ -624,6 +642,10 @@ function ScoreRow({
 
   const saveResult = (overrideStatus?: string) => {
     setSaveError(null);
+    if (overrideStatus === 'COMPLETED' && !bothScoresEntered) {
+      setSaveError('Enter both scores before finishing the game.');
+      return;
+    }
     let effectiveStatus = overrideStatus ?? status;
     if (effectiveStatus === 'SCHEDULED' && bothScoresEntered) {
       effectiveStatus = 'COMPLETED';
@@ -738,9 +760,20 @@ function ScoreRow({
                 Start
               </Button>
             ) : null}
+            {status === 'IN_PROGRESS' ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => saveResult('COMPLETED')}
+                disabled={updateMutation.isPending}
+              >
+                Finish
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
+              variant={status === 'IN_PROGRESS' ? 'outline' : 'default'}
               onClick={() => saveResult()}
               disabled={updateMutation.isPending}
             >
@@ -782,6 +815,7 @@ function GameEditorDialog({
   open,
   onOpenChange,
   teams,
+  eventTimeZone,
   defaultRound,
   defaultSeq,
   onSaved,
@@ -791,6 +825,7 @@ function GameEditorDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   teams: Team[];
+  eventTimeZone: string | undefined;
   defaultRound: number;
   defaultSeq: number;
   onSaved: () => void;
@@ -811,10 +846,10 @@ function GameEditorDialog({
     setSeq(String(game?.seq ?? defaultSeq));
     setSideA(game?.sideA.teamId ?? '');
     setSideB(game?.sideB.teamId ?? '');
-    setStartTime(toDateTimeLocal(game?.startTime));
+    setStartTime(toDateTimeLocal(game?.startTime, eventTimeZone));
     setNotes(game?.notes ?? '');
     setError(null);
-  }, [open, game, defaultRound, defaultSeq]);
+  }, [open, game, eventTimeZone, defaultRound, defaultSeq]);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
@@ -847,7 +882,7 @@ function GameEditorDialog({
       seq: seqNumber,
       sideA: { teamId: sideA },
       sideB: { teamId: sideB },
-      startTime: fromDateTimeLocal(startTime),
+      startTime: fromDateTimeLocal(startTime, eventTimeZone),
       notes: notes.trim() === '' ? null : notes.trim(),
     };
     const onSuccess = () => {
@@ -995,18 +1030,22 @@ function GameEditorDialog({
   );
 }
 
-function toDateTimeLocal(value: string | null | undefined): string {
+function toDateTimeLocal(
+  value: string | null | undefined,
+  timeZone: string | undefined,
+): string {
   if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
+  const date = DateTime.fromISO(value, { zone: timeZone });
+  return date.isValid ? date.toFormat("yyyy-MM-dd'T'HH:mm") : '';
 }
 
-function fromDateTimeLocal(value: string): string | null {
+function fromDateTimeLocal(
+  value: string,
+  timeZone: string | undefined,
+): string | null {
   if (value === '') return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  const date = DateTime.fromISO(value, { zone: timeZone });
+  return date.isValid ? date.toUTC().toISO() : null;
 }
 
 export { AdminScheduleConsole };
