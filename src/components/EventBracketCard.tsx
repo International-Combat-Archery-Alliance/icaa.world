@@ -121,6 +121,11 @@ function GameCell({
                     className="size-3.5 shrink-0 text-amber-500"
                   />
                 ) : null}
+                {side.seed != null ? (
+                  <span className="text-muted-foreground shrink-0 text-[10px] font-semibold tabular-nums">
+                    #{side.seed}
+                  </span>
+                ) : null}
                 {!side.isBye && side.teamId ? (
                   <TeamInitialsBadge
                     name={side.teamName ?? 'TBD'}

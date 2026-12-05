@@ -26,10 +26,7 @@ export function groupGamesByRound(games: Game[]): GameRoundGroup[] {
   return [...groups.values()];
 }
 
-export function roundLabel(
-  group: GameRoundGroup,
-  allGames: Game[] = group.games,
-): string {
+export function roundLabel(group: GameRoundGroup, allGames: Game[]): string {
   if (group.phase !== 'PLAYOFF') {
     return `Round ${group.round}`;
   }
