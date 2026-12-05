@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteEventsV1EventIdGamesGameNo, getEventsV1, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
-import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
+import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -288,6 +288,45 @@ export const patchEventsV1TeamsByIdTeamIdMutation = (options?: Partial<Options<P
     return mutationOptions;
 };
 
+export const getEventsV1EventIdTeamsQueryKey = (options: Options<GetEventsV1EventIdTeamsData>) => createQueryKey('getEventsV1EventIdTeams', options);
+
+/**
+ * List teams participating in an event
+ *
+ * Public list of every participation row for the event, each joined with its team record (colors included).
+ */
+export const getEventsV1EventIdTeamsOptions = (options: Options<GetEventsV1EventIdTeamsData>) => queryOptions<GetEventsV1EventIdTeamsResponse, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, ReturnType<typeof getEventsV1EventIdTeamsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdTeams({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdTeamsQueryKey(options)
+});
+
+/**
+ * Remove a team from an event
+ *
+ * Admin-only. Removes the participation row and its team-history row. Refused when the event is FINALIZED or any game in the event references the team.
+ */
+export const deleteEventsV1EventIdTeamsTeamIdMutation = (options?: Partial<Options<DeleteEventsV1EventIdTeamsTeamIdData>>): UseMutationOptions<DeleteEventsV1EventIdTeamsTeamIdResponse, DeleteEventsV1EventIdTeamsTeamIdError, Options<DeleteEventsV1EventIdTeamsTeamIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteEventsV1EventIdTeamsTeamIdResponse, DeleteEventsV1EventIdTeamsTeamIdError, Options<DeleteEventsV1EventIdTeamsTeamIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteEventsV1EventIdTeamsTeamId({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 /**
  * Seed a CONFIRMED participation (MVP admin bypass)
  *
@@ -330,7 +369,7 @@ export const getEventsV1EventIdGamesOptions = (options: Options<GetEventsV1Event
 /**
  * Create a game by hand
  *
- * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Blocked once the event is FINALIZED.
+ * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
  */
 export const postEventsV1EventIdGamesMutation = (options?: Partial<Options<PostEventsV1EventIdGamesData>>): UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> => {
     const mutationOptions: UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> = {
@@ -387,7 +426,7 @@ export const deleteEventsV1EventIdGamesGameNoMutation = (options?: Partial<Optio
 /**
  * Edit a SCHEDULED game's schedule fields
  *
- * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Blocked once the event is FINALIZED.
+ * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> => {
     const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> = {

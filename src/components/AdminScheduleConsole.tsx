@@ -160,6 +160,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const currentEvent = eventData?.event;
   const eventStatus = currentEvent?.status ?? 'OPENED';
   const isFinalized = eventStatus === 'FINALIZED';
+  const totalGames = gamesData?.games.length ?? 0;
   const unresolvedGames = (gamesData?.games ?? []).filter(
     (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
   ).length;
@@ -168,6 +169,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
     !isFinalized &&
     !gamesLoading &&
     gamesData !== undefined &&
+    totalGames > 0 &&
     unresolvedGames === 0;
 
   const onFinalize = async () => {
@@ -477,11 +479,13 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             ) : null}
           </div>
           <p className="text-muted-foreground text-sm">
-            {unresolvedGames > 0
-              ? `${unresolvedGames} unresolved game${
-                  unresolvedGames === 1 ? '' : 's'
-                } (scheduled or in progress) must be finished or cancelled before finalizing.`
-              : 'No unresolved games (scheduled or in progress).'}
+            {totalGames === 0
+              ? 'Add a schedule before finalizing the event.'
+              : unresolvedGames > 0
+                ? `${unresolvedGames} unresolved game${
+                    unresolvedGames === 1 ? '' : 's'
+                  } (scheduled or in progress) must be finished or cancelled before finalizing.`
+                : 'No unresolved games (scheduled or in progress).'}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button

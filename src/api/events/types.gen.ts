@@ -129,6 +129,14 @@ export type Participation = {
     readonly version: number;
 };
 
+/**
+ * One event participation joined with its team record.
+ */
+export type EventTeam = {
+    participation: Participation;
+    team: Team;
+};
+
 export type GamePhase = 'QUALIFYING' | 'PLAYOFF';
 
 export type GameStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'FORFEIT' | 'DOUBLE_FORFEIT' | 'CANCELLED' | 'BYE';
@@ -474,7 +482,7 @@ export type PatchEventsV1IdErrors = {
      */
     404: Error;
     /**
-     * Concurrent modification; refetch and retry.
+     * Concurrent modification, or the event still has unresolved games and cannot be FINALIZED.
      */
     409: Error;
     /**
@@ -658,6 +666,88 @@ export type PatchEventsV1TeamsByIdTeamIdResponses = {
 
 export type PatchEventsV1TeamsByIdTeamIdResponse = PatchEventsV1TeamsByIdTeamIdResponses[keyof PatchEventsV1TeamsByIdTeamIdResponses];
 
+export type GetEventsV1EventIdTeamsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/teams';
+};
+
+export type GetEventsV1EventIdTeamsErrors = {
+    /**
+     * Event not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1EventIdTeamsError = GetEventsV1EventIdTeamsErrors[keyof GetEventsV1EventIdTeamsErrors];
+
+export type GetEventsV1EventIdTeamsResponses = {
+    /**
+     * The event's participating teams.
+     */
+    200: {
+        teams: Array<EventTeam>;
+    };
+};
+
+export type GetEventsV1EventIdTeamsResponse = GetEventsV1EventIdTeamsResponses[keyof GetEventsV1EventIdTeamsResponses];
+
+export type DeleteEventsV1EventIdTeamsTeamIdData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+        /**
+         * ID of the team
+         */
+        teamId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/teams/{teamId}';
+};
+
+export type DeleteEventsV1EventIdTeamsTeamIdErrors = {
+    /**
+     * Bad request.
+     */
+    400: Error;
+    /**
+     * Event, team, or participation not found.
+     */
+    404: Error;
+    /**
+     * Event FINALIZED or a game still references the team.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type DeleteEventsV1EventIdTeamsTeamIdError = DeleteEventsV1EventIdTeamsTeamIdErrors[keyof DeleteEventsV1EventIdTeamsTeamIdErrors];
+
+export type DeleteEventsV1EventIdTeamsTeamIdResponses = {
+    /**
+     * The team was removed from the event.
+     */
+    204: void;
+};
+
+export type DeleteEventsV1EventIdTeamsTeamIdResponse = DeleteEventsV1EventIdTeamsTeamIdResponses[keyof DeleteEventsV1EventIdTeamsTeamIdResponses];
+
 export type PostEventsV1EventIdTeamsTeamIdSeedData = {
     body?: never;
     path: {
@@ -763,7 +853,7 @@ export type PostEventsV1EventIdGamesData = {
 
 export type PostEventsV1EventIdGamesErrors = {
     /**
-     * Bad request.
+     * Bad request, including a side that is not a CONFIRMED participant of the event.
      */
     400: Error;
     /**
@@ -907,7 +997,7 @@ export type PutEventsV1EventIdGamesGameNoData = {
 
 export type PutEventsV1EventIdGamesGameNoErrors = {
     /**
-     * Bad request.
+     * Bad request, including a side that is not a CONFIRMED participant of the event.
      */
     400: Error;
     /**

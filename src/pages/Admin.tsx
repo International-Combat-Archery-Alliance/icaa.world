@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import EventRegistrationTable from '@/components/EventRegistrationTable';
+import { AdminEventTeams } from '@/components/AdminEventTeams';
 import { AdminScheduleConsole } from '@/components/AdminScheduleConsole';
 import { AdminTeamsManager } from '@/components/AdminTeamsManager';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -74,6 +75,7 @@ import {
   PanelLeftOpen,
   Shield,
   Trophy,
+  UsersRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -81,6 +83,7 @@ type AdminTabId =
   | 'create-event'
   | 'edit-event'
   | 'view-registration'
+  | 'event-teams'
   | 'teams'
   | 'schedule'
   | 'assets'
@@ -102,6 +105,7 @@ const adminTabGroups: { label: string; tabs: AdminTab[] }[] = [
       { id: 'create-event', label: 'Create Event', icon: CalendarPlus },
       { id: 'edit-event', label: 'Edit Event', icon: CalendarCog },
       { id: 'view-registration', label: 'View Registration', icon: Users },
+      { id: 'event-teams', label: 'Event Teams', icon: UsersRound },
       { id: 'teams', label: 'Teams', icon: Shield },
       { id: 'schedule', label: 'Schedule & Scores', icon: Trophy },
     ],
@@ -281,6 +285,26 @@ export function AdminPage() {
                     <SignUpInfoCards eventId={eventId} />
                     <EventRegistrationTable eventId={eventId} />
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="event-teams" className="mt-0">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Event Teams</CardTitle>
+                  <CardDescription>
+                    Select an event to manage its confirmed participants.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                  <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
+                  {eventId ? (
+                    <AdminEventTeams key={eventId} eventId={eventId} />
+                  ) : (
+                    <p className="text-muted-foreground text-sm">
+                      Select an event to manage its teams.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

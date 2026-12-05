@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoErrors, DeleteEventsV1EventIdGamesGameNoResponses, GetEventsV1Data, GetEventsV1Errors, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesErrors, GetEventsV1EventIdGamesResponses, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsErrors, GetEventsV1EventIdRegistrationsResponses, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsErrors, GetEventsV1EventIdStandingsResponses, GetEventsV1IdData, GetEventsV1IdErrors, GetEventsV1IdResponses, GetEventsV1Responses, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdErrors, GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsData, GetEventsV1TeamsErrors, GetEventsV1TeamsResponses, PatchEventsV1IdData, PatchEventsV1IdErrors, PatchEventsV1IdResponses, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdErrors, PatchEventsV1TeamsByIdTeamIdResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailErrors, PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteErrors, PostEventsV1AdminTestMailerliteResponses, PostEventsV1Data, PostEventsV1Errors, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesErrors, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateErrors, PostEventsV1EventIdGamesGenerateResponses, PostEventsV1EventIdGamesResponses, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterErrors, PostEventsV1EventIdRegisterResponses, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsErrors, PostEventsV1EventIdRegistrationsResponses, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedErrors, PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1Responses, PostEventsV1TeamsData, PostEventsV1TeamsErrors, PostEventsV1TeamsResponses, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoErrors, PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultErrors, PutEventsV1EventIdGamesGameNoResultResponses } from './types.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoErrors, DeleteEventsV1EventIdGamesGameNoResponses, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdErrors, DeleteEventsV1EventIdTeamsTeamIdResponses, GetEventsV1Data, GetEventsV1Errors, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesErrors, GetEventsV1EventIdGamesResponses, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsErrors, GetEventsV1EventIdRegistrationsResponses, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsErrors, GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsErrors, GetEventsV1EventIdTeamsResponses, GetEventsV1IdData, GetEventsV1IdErrors, GetEventsV1IdResponses, GetEventsV1Responses, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdErrors, GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsData, GetEventsV1TeamsErrors, GetEventsV1TeamsResponses, PatchEventsV1IdData, PatchEventsV1IdErrors, PatchEventsV1IdResponses, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdErrors, PatchEventsV1TeamsByIdTeamIdResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailErrors, PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteErrors, PostEventsV1AdminTestMailerliteResponses, PostEventsV1Data, PostEventsV1Errors, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesErrors, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateErrors, PostEventsV1EventIdGamesGenerateResponses, PostEventsV1EventIdGamesResponses, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterErrors, PostEventsV1EventIdRegisterResponses, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsErrors, PostEventsV1EventIdRegistrationsResponses, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedErrors, PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1Responses, PostEventsV1TeamsData, PostEventsV1TeamsErrors, PostEventsV1TeamsResponses, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoErrors, PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultErrors, PutEventsV1EventIdGamesGameNoResultResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -123,6 +123,28 @@ export const patchEventsV1TeamsByIdTeamId = <ThrowOnError extends boolean = fals
 });
 
 /**
+ * List teams participating in an event
+ *
+ * Public list of every participation row for the event, each joined with its team record (colors included).
+ */
+export const getEventsV1EventIdTeams = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdTeamsData, ThrowOnError>): RequestResult<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/teams', ...options });
+
+/**
+ * Remove a team from an event
+ *
+ * Admin-only. Removes the participation row and its team-history row. Refused when the event is FINALIZED or any game in the event references the team.
+ */
+export const deleteEventsV1EventIdTeamsTeamId = <ThrowOnError extends boolean = false>(options: Options<DeleteEventsV1EventIdTeamsTeamIdData, ThrowOnError>): RequestResult<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/{eventId}/teams/{teamId}',
+    ...options
+});
+
+/**
  * Seed a CONFIRMED participation (MVP admin bypass)
  *
  * MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
@@ -147,7 +169,7 @@ export const getEventsV1EventIdGames = <ThrowOnError extends boolean = false>(op
 /**
  * Create a game by hand
  *
- * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Blocked once the event is FINALIZED.
+ * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
  */
 export const postEventsV1EventIdGames = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdGamesData, ThrowOnError>): RequestResult<PostEventsV1EventIdGamesResponses, PostEventsV1EventIdGamesErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdGamesResponses, PostEventsV1EventIdGamesErrors, ThrowOnError>({
     security: [{
@@ -200,7 +222,7 @@ export const deleteEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = 
 /**
  * Edit a SCHEDULED game's schedule fields
  *
- * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Blocked once the event is FINALIZED.
+ * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoErrors, ThrowOnError>({
     security: [{
