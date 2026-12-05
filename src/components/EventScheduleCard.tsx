@@ -43,7 +43,12 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const { data, isLoading, isError } = useGetGames(eventId, revalidate);
   const teamColors = useTeamColorMap(eventId);
 
-  const games = data?.games ?? [];
+  const allGames = data?.games ?? [];
+  // The bracket card owns playoff games. Keep the public schedule focused on
+  // the round-robin/qualifying phase, but fall back to every game when an
+  // event has no qualifying games at all.
+  const qualifyingGames = allGames.filter((game) => game.phase !== 'PLAYOFF');
+  const games = qualifyingGames.length > 0 ? qualifyingGames : allGames;
   const rounds = groupGamesByRound(games);
   const hasSchedule = games.length > 0;
   const liveCount = games.filter(

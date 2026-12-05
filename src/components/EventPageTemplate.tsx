@@ -588,6 +588,8 @@ function EventDetailsTemplate({ event }: { event: Event }) {
         />
       ) : null}
 
+      <EventBracketCard eventId={event.id} eventStatus={event.status} />
+
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
         {isLegacyScheduleEvent ? (
           <Card className="h-full">
@@ -832,8 +834,6 @@ function EventDetailsTemplate({ event }: { event: Event }) {
           <EventScheduleCard eventId={event.id} eventStatus={event.status} />
         )}
       </div>
-
-      <EventBracketCard eventId={event.id} eventStatus={event.status} />
 
       <div
         className={cn(

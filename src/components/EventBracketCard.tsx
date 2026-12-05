@@ -1,8 +1,13 @@
 import { Trophy } from 'lucide-react';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { liveRevalidateInterval, useGetBracket } from '@/hooks/useEvent';
+import {
+  liveRevalidateInterval,
+  useGetBracket,
+  useTeamColorMap,
+} from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
 import type { PlayoffPlacement } from '@/api/events';
 import {
@@ -28,20 +33,16 @@ const MEDAL_TEXT: Record<number, string> = {
   3: 'text-amber-800 dark:text-amber-600',
 };
 
-const MEDAL_DOT: Record<number, string> = {
-  1: 'bg-amber-400',
-  2: 'bg-slate-300 dark:bg-slate-500',
-  3: 'bg-amber-700',
-};
-
 function GameCell({
   game,
   isFinal,
   championTeamId,
+  teamColors,
 }: {
   game: Game;
   isFinal: boolean;
   championTeamId?: string | null;
+  teamColors: Map<string, string[]>;
 }) {
   const winnerSide = getGameWinnerSide(game);
   const emphasisSide =
@@ -102,6 +103,13 @@ function GameCell({
                     className="size-3.5 shrink-0 text-amber-500"
                   />
                 ) : null}
+                {!side.isBye && side.teamId ? (
+                  <TeamInitialsBadge
+                    name={side.teamName ?? 'TBD'}
+                    colors={teamColors.get(side.teamId)}
+                    className="h-5 w-5 text-[9px]"
+                  />
+                ) : null}
                 <span className="truncate">{sideLabel(side)}</span>
               </span>
               {bye ? null : (
@@ -122,23 +130,27 @@ function GameCell({
   );
 }
 
-function PlacementList({ placement }: { placement: PlayoffPlacement[] }) {
+function PlacementList({
+  placement,
+  teamColors,
+}: {
+  placement: PlayoffPlacement[];
+  teamColors: Map<string, string[]>;
+}) {
   return (
     <div className="mt-5 border-t pt-4">
       <p className="mb-2 text-sm font-medium">Final placement</p>
-      <ul className="grid gap-1 text-sm sm:grid-cols-2">
+      <ul className="gap-x-8 text-sm sm:columns-2">
         {orderPlacement(placement).map((row) => (
           <li
             key={row.teamId}
-            className="flex items-baseline justify-between gap-3"
+            className="flex break-inside-avoid items-baseline justify-between gap-3 py-0.5"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span
-                aria-hidden
-                className={cn(
-                  'inline-block size-2 shrink-0 rounded-full',
-                  MEDAL_DOT[row.placement] ?? 'bg-muted-foreground/40',
-                )}
+              <TeamInitialsBadge
+                name={row.teamName ?? 'TBD'}
+                colors={teamColors.get(row.teamId)}
+                className="h-5 w-5 text-[9px]"
               />
               <span
                 className={cn(
@@ -164,6 +176,7 @@ function PlacementList({ placement }: { placement: PlayoffPlacement[] }) {
 function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetBracket(eventId, revalidate);
+  const teamColors = useTeamColorMap(eventId);
 
   if (isLoading) {
     return (
@@ -211,6 +224,11 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
         {champion ? (
           <div className="mb-4 flex items-center gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
             <Trophy className="size-5 shrink-0 text-amber-500" />
+            <TeamInitialsBadge
+              name={champion.teamName}
+              colors={teamColors.get(champion.teamId)}
+              className="h-7 w-7 text-[11px]"
+            />
             <div className="min-w-0">
               <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                 Champion
@@ -250,6 +268,7 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
                       game={game}
                       isFinal={game.gameNo === final?.gameNo}
                       championTeamId={data?.championTeamId}
+                      teamColors={teamColors}
                     />
                   ))}
                 </div>
@@ -259,7 +278,7 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
         </div>
 
         {data && data.placement.length > 0 ? (
-          <PlacementList placement={data.placement} />
+          <PlacementList placement={data.placement} teamColors={teamColors} />
         ) : null}
       </CardContent>
     </Card>
