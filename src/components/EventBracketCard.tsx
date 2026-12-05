@@ -7,6 +7,7 @@ import type { Event, Game } from '@/hooks/useEvent';
 import type { PlayoffPlacement } from '@/api/events';
 import {
   buildBracketColumns,
+  championSide,
   getBracketChampion,
   getFinalGame,
   getGameWinnerSide,
@@ -49,7 +50,6 @@ function GameCell({
       : null;
   const bye = isByeGame(game);
   const live = game.status === 'IN_PROGRESS';
-  const finalWinnerSide = isFinal ? winnerSide : null;
 
   return (
     <div className="bg-card rounded-lg border p-3 shadow-sm">
@@ -75,10 +75,12 @@ function GameCell({
         {(['sideA', 'sideB'] as const).map((key) => {
           const side = game[key];
           const isWinner = emphasisSide === (key === 'sideA' ? 'A' : 'B');
-          const isChampionSide =
-            (finalWinnerSide === (key === 'sideA' ? 'A' : 'B') ||
-              (championTeamId != null && side.teamId === championTeamId)) &&
-            side.teamId != null;
+          const isChampionSide = championSide(
+            game,
+            key,
+            isFinal,
+            championTeamId,
+          );
           return (
             <div
               key={key}
@@ -177,8 +179,23 @@ function EventBracketCard({ eventId, eventStatus }: EventBracketCardProps) {
   }
 
   const games = data?.games ?? [];
-  if (isError || games.length === 0) {
+  if (!isError && games.length === 0) {
     return null;
+  }
+
+  if (isError) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Playoffs</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground text-sm">
+            Playoff bracket could not be loaded
+          </p>
+        </CardContent>
+      </Card>
+    );
   }
 
   const columns = buildBracketColumns(games);

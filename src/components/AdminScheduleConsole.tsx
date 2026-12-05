@@ -116,7 +116,6 @@ function errorText(error: unknown): string | null {
   return null;
 }
 
->>>>>>> 100f049 (Add playoff bracket card, admin generation, and client regeneration for playoffs)
 function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const invalidateSchedule = useInvalidateEventSchedule();
   const { data: gamesData, isLoading: gamesLoading } = useGetGames(
@@ -651,8 +650,9 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                     'sideB',
                   )}, round ${deletingGame.round}. `
                 : ''}
-              Only unplayed games can be deleted. Recorded results are never
-              removed.
+              Only unplayed qualifying games can be deleted. Playoff games are
+              fixed by the bracket and cannot be removed. Recorded results are
+              never removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError !== null ? (
@@ -716,6 +716,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
   const { data, isLoading, isError, refetch } = useGetEvent(eventId);
   const updateEvent = useUpdateEvent();
   const updateEventCache = useUpdateEventDataAfterMutate();
+  const invalidateSchedule = useInvalidateEventSchedule();
   const [order, setOrder] = useState<Tiebreaker[]>(DEFAULT_TIEBREAKERS);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -783,6 +784,9 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
       {
         onSuccess: () => {
           updateEventCache({ ...latestEvent, tiebreakers: order });
+          // Playoff placement derives its qualifying ranks from the tiebreak
+          // order, so refresh the standings and bracket alongside the event.
+          invalidateSchedule(latestEvent.id);
           setMessage('Tiebreaker order saved.');
         },
         onError: (mutationError: unknown) => {
@@ -940,16 +944,18 @@ function ScoreRow({
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
         <TableCell>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            title="Delete bye"
-            onClick={onDelete}
-            disabled={locked}
-          >
-            <Trash2 />
-          </Button>
+          {game.phase === 'PLAYOFF' ? null : (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Delete bye"
+              onClick={onDelete}
+              disabled={locked}
+            >
+              <Trash2 />
+            </Button>
+          )}
         </TableCell>
       </TableRow>
     );
@@ -1106,16 +1112,18 @@ function ScoreRow({
             >
               <Pencil />
             </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              title="Delete game"
-              onClick={onDelete}
-              disabled={locked || !DELETABLE_STATUSES.has(game.status)}
-            >
-              <Trash2 />
-            </Button>
+            {game.phase === 'PLAYOFF' ? null : (
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                title="Delete game"
+                onClick={onDelete}
+                disabled={locked || !DELETABLE_STATUSES.has(game.status)}
+              >
+                <Trash2 />
+              </Button>
+            )}
           </div>
           {saveError !== null ? (
             <p className="text-destructive text-xs">{saveError}</p>
@@ -1171,6 +1179,7 @@ function GameEditorDialog({
 
   const isPending = createMutation.isPending || updateMutation.isPending;
   const allowTbd = game?.phase === 'PLAYOFF';
+  const bracketLocked = game?.phase === 'PLAYOFF';
 
   const onSave = () => {
     setError(null);
@@ -1197,8 +1206,10 @@ function GameEditorDialog({
     }
 
     const schedule = {
-      round: roundNumber,
-      seq: seqNumber,
+      // Playoff round/position are fixed by the bracket; send the stored
+      // values so an unchanged save never trips the backend's edit guard.
+      round: bracketLocked && game ? game.round : roundNumber,
+      seq: bracketLocked && game ? game.seq : seqNumber,
       sideA: { teamId: sideA === TBD_TEAM ? null : sideA },
       sideB: { teamId: sideB === TBD_TEAM ? null : sideB },
       startTime: fromDateTimeLocal(startTime, eventTimeZone),
@@ -1238,6 +1249,9 @@ function GameEditorDialog({
           <DialogDescription>
             Home is side A and Away is side B. Schedule edits are only allowed
             while the game is SCHEDULED.
+            {bracketLocked
+              ? ' Round and position are fixed by the bracket.'
+              : ''}
             {allowTbd
               ? ' Playoff slots may be left TBD so a feeder result or an admin can fill them.'
               : ''}
@@ -1254,7 +1268,13 @@ function GameEditorDialog({
               max={99}
               value={round}
               onChange={(event) => setRound(event.target.value)}
+              disabled={bracketLocked}
             />
+            {bracketLocked ? (
+              <p className="text-muted-foreground text-xs">
+                Fixed by the bracket
+              </p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="game-seq">Position in round</Label>
@@ -1265,7 +1285,13 @@ function GameEditorDialog({
               max={99}
               value={seq}
               onChange={(event) => setSeq(event.target.value)}
+              disabled={bracketLocked}
             />
+            {bracketLocked ? (
+              <p className="text-muted-foreground text-xs">
+                Fixed by the bracket
+              </p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="game-home">Home team</Label>

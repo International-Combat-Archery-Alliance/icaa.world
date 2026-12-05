@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Game, GameSide, PlayoffPlacement } from '@/api/events';
 import {
   buildBracketColumns,
+  championSide,
   getBracketChampion,
   getFinalGame,
   getGameWinnerSide,
@@ -276,6 +277,99 @@ describe('winner and champion classification', () => {
       teamName: 'Team 1',
     });
     expect(getBracketChampion(games, 'team-2')?.teamName).toBe('Team 2');
+  });
+
+  it('finds a champion name in an earlier game when the final is stale', () => {
+    // The final's sides are still TBD, but team-3 appears in round one.
+    expect(getBracketChampion(eightTeamBracket(), 'team-3')).toEqual({
+      teamId: 'team-3',
+      teamName: 'Team 3',
+    });
+  });
+
+  it('falls back to the team id when the champion is in no game', () => {
+    expect(getBracketChampion(eightTeamBracket(), 'team-99')).toEqual({
+      teamId: 'team-99',
+      teamName: 'team-99',
+    });
+  });
+});
+
+describe('champion side highlighting', () => {
+  it('uses the server champion on the final when the score is not settled', () => {
+    const final = game({
+      gameNo: 7,
+      round: 3,
+      seq: 1,
+      sideA: teamSide(1),
+      sideB: teamSide(2),
+    });
+
+    expect(championSide(final, 'sideA', true, 'team-1')).toBe(true);
+    expect(championSide(final, 'sideB', true, 'team-1')).toBe(false);
+    // Outside the final, the same team is not highlighted.
+    expect(championSide(final, 'sideA', false, 'team-1')).toBe(false);
+  });
+
+  it('does not mark the champion on an earlier game', () => {
+    const semifinal = game({
+      gameNo: 5,
+      round: 2,
+      seq: 1,
+      sideA: teamSide(1),
+      sideB: teamSide(4),
+    });
+
+    expect(championSide(semifinal, 'sideA', false, 'team-1')).toBe(false);
+  });
+
+  it('marks no non-champion on the final', () => {
+    const final = game({
+      gameNo: 7,
+      round: 3,
+      seq: 1,
+      sideA: teamSide(1),
+      sideB: teamSide(2),
+    });
+
+    expect(championSide(final, 'sideB', true, 'team-1')).toBe(false);
+  });
+
+  it('falls back to the final winner when no champion is named', () => {
+    const final = game({
+      gameNo: 7,
+      round: 3,
+      seq: 1,
+      status: 'COMPLETED',
+      sideA: teamSide(1),
+      sideB: teamSide(2),
+      scoreA: 5,
+      scoreB: 2,
+    });
+
+    expect(championSide(final, 'sideA', true, null)).toBe(true);
+    expect(championSide(final, 'sideB', true, null)).toBe(false);
+  });
+
+  it('never highlights a bye or TBD side', () => {
+    const byeGame = game({
+      gameNo: 1,
+      round: 1,
+      seq: 1,
+      status: 'BYE',
+      sideA: teamSide(1),
+      sideB: byeSide(),
+    });
+    const tbdGame = game({
+      gameNo: 2,
+      round: 1,
+      seq: 2,
+      sideA: { teamId: null, teamName: null, isBye: false },
+      sideB: teamSide(2),
+    });
+
+    expect(championSide(byeGame, 'sideB', true, 'team-1')).toBe(false);
+    expect(championSide(tbdGame, 'sideA', true, 'team-1')).toBe(false);
   });
 });
 
