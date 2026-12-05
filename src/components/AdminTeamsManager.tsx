@@ -1,7 +1,16 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Palette, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,15 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  useCreateTeam,
-  useGetAllTeams,
-  useUpdateTeamColor,
-} from '@/hooks/useEvent';
+import { useCreateTeam, useGetAllTeams, useUpdateTeam } from '@/hooks/useEvent';
 import type { Team } from '@/hooks/useEvent';
-import { useQueryClient } from '@tanstack/react-query';
+import { teamColorBackground } from '@/lib/teamColors';
 
-const DEFAULT_TEAM_COLOR = '#E4572E';
+const DEFAULT_PRIMARY_COLOR = '#E4572E';
+const DEFAULT_SECONDARY_COLOR = '#1D3557';
 
 function AdminTeamsManager() {
   const {
@@ -33,15 +39,25 @@ function AdminTeamsManager() {
     isFetchingNextPage,
   } = useGetAllTeams();
   const createTeam = useCreateTeam();
-  const updateTeamColor = useUpdateTeamColor();
+  const updateTeam = useUpdateTeam();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [homeCity, setHomeCity] = useState('');
-  const [color, setColor] = useState(DEFAULT_TEAM_COLOR);
+  const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY_COLOR);
+  const [secondaryColor, setSecondaryColor] = useState(DEFAULT_SECONDARY_COLOR);
+  const [useSecondary, setUseSecondary] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
-  const [editingColor, setEditingColor] = useState(DEFAULT_TEAM_COLOR);
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editHomeCity, setEditHomeCity] = useState('');
+  const [editPrimaryColor, setEditPrimaryColor] = useState(
+    DEFAULT_PRIMARY_COLOR,
+  );
+  const [editSecondaryColor, setEditSecondaryColor] = useState(
+    DEFAULT_SECONDARY_COLOR,
+  );
+  const [editUseSecondary, setEditUseSecondary] = useState(false);
 
   const teams = data?.pages.flatMap((page) => page.teams) ?? [];
 
@@ -50,6 +66,12 @@ function AdminTeamsManager() {
       queryKey: [{ _id: 'getEventsV1Teams' }],
     });
   };
+
+  const colorsFromState = (
+    primary: string,
+    secondary: string,
+    useSecond: boolean,
+  ) => (useSecond ? [primary, secondary] : [primary]);
 
   const onCreate = () => {
     setError(null);
@@ -64,14 +86,16 @@ function AdminTeamsManager() {
         body: {
           name: name.trim(),
           homeCity: homeCity.trim(),
-          color,
+          colors: colorsFromState(primaryColor, secondaryColor, useSecondary),
         } as Team,
       },
       {
         onSuccess: () => {
           setName('');
           setHomeCity('');
-          setColor(DEFAULT_TEAM_COLOR);
+          setPrimaryColor(DEFAULT_PRIMARY_COLOR);
+          setSecondaryColor(DEFAULT_SECONDARY_COLOR);
+          setUseSecondary(false);
           setMessage('Team created.');
           invalidateTeams();
         },
@@ -86,25 +110,51 @@ function AdminTeamsManager() {
     );
   };
 
-  const onSaveColor = (team: Team) => {
+  const beginEdit = (team: Team) => {
+    setEditingTeam(team);
+    setEditName(team.name);
+    setEditHomeCity(team.homeCity);
+    setEditPrimaryColor(team.colors?.[0] ?? DEFAULT_PRIMARY_COLOR);
+    setEditSecondaryColor(team.colors?.[1] ?? DEFAULT_SECONDARY_COLOR);
+    setEditUseSecondary((team.colors?.length ?? 0) > 1);
     setError(null);
     setMessage(null);
-    updateTeamColor.mutate(
+  };
+
+  const onSaveEdit = () => {
+    if (!editingTeam) return;
+    setError(null);
+    setMessage(null);
+    if (editName.trim().length < 3 || editHomeCity.trim().length < 3) {
+      setError('Team name and home city must be at least 3 characters.');
+      return;
+    }
+
+    updateTeam.mutate(
       {
-        path: { teamId: team.id },
-        body: { color: editingColor, version: team.version },
+        path: { teamId: editingTeam.id },
+        body: {
+          name: editName.trim(),
+          homeCity: editHomeCity.trim(),
+          colors: colorsFromState(
+            editPrimaryColor,
+            editSecondaryColor,
+            editUseSecondary,
+          ),
+          version: editingTeam.version,
+        },
       },
       {
         onSuccess: () => {
-          setEditingTeamId(null);
-          setMessage(`Updated ${team.name}'s color.`);
+          setEditingTeam(null);
+          setMessage('Team updated.');
           invalidateTeams();
         },
         onError: (mutationError: unknown) => {
           setError(
             mutationError instanceof Error
               ? mutationError.message
-              : 'Could not update the team color.',
+              : 'Could not update the team.',
           );
         },
       },
@@ -120,7 +170,7 @@ function AdminTeamsManager() {
             Create a team
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
+        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_auto_auto_auto] xl:items-end">
           <div className="space-y-2">
             <Label htmlFor="team-name">Team name</Label>
             <Input
@@ -140,14 +190,35 @@ function AdminTeamsManager() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="team-color">Color</Label>
+            <Label htmlFor="team-primary-color">Primary color</Label>
             <Input
-              id="team-color"
+              id="team-primary-color"
               type="color"
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
+              value={primaryColor}
+              onChange={(event) => setPrimaryColor(event.target.value)}
               className="w-16 p-1"
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="team-secondary-color">Secondary</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="team-secondary-color"
+                type="color"
+                value={secondaryColor}
+                onChange={(event) => setSecondaryColor(event.target.value)}
+                disabled={!useSecondary}
+                className="w-16 p-1"
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={useSecondary}
+                  onChange={(event) => setUseSecondary(event.target.checked)}
+                />
+                Use
+              </label>
+            </div>
           </div>
           <Button
             type="button"
@@ -177,7 +248,7 @@ function AdminTeamsManager() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-16">Color</TableHead>
+                  <TableHead className="w-20">Color</TableHead>
                   <TableHead>Team</TableHead>
                   <TableHead>Home city</TableHead>
                   <TableHead>Action</TableHead>
@@ -188,57 +259,25 @@ function AdminTeamsManager() {
                   <TableRow key={team.id}>
                     <TableCell>
                       <span
-                        className="border-border inline-block h-6 w-6 rounded-full border"
-                        style={{ backgroundColor: team.color ?? '#CBD5E1' }}
-                        title={team.color ?? 'No color set'}
+                        className="border-border inline-block h-6 w-10 rounded-md border"
+                        style={{
+                          background: teamColorBackground(team.colors),
+                        }}
+                        title={team.colors?.join(', ') ?? 'No colors set'}
                       />
                     </TableCell>
                     <TableCell className="font-medium">{team.name}</TableCell>
                     <TableCell>{team.homeCity}</TableCell>
                     <TableCell>
-                      {editingTeamId === team.id ? (
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="color"
-                            value={editingColor}
-                            onChange={(event) =>
-                              setEditingColor(event.target.value)
-                            }
-                            className="w-14 p-1"
-                          />
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => onSaveColor(team)}
-                            disabled={updateTeamColor.isPending}
-                          >
-                            Save
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setEditingTeamId(null)}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setEditingTeamId(team.id);
-                            setEditingColor(team.color ?? DEFAULT_TEAM_COLOR);
-                            setError(null);
-                            setMessage(null);
-                          }}
-                        >
-                          <Palette />
-                          Edit color
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => beginEdit(team)}
+                      >
+                        <Palette />
+                        Edit team
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -264,6 +303,93 @@ function AdminTeamsManager() {
           ) : null}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={editingTeam !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingTeam(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit team</DialogTitle>
+            <DialogDescription>
+              Update the team name, home city, or colors.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-team-name">Team name</Label>
+              <Input
+                id="edit-team-name"
+                value={editName}
+                onChange={(event) => setEditName(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-team-city">Home city</Label>
+              <Input
+                id="edit-team-city"
+                value={editHomeCity}
+                onChange={(event) => setEditHomeCity(event.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-team-primary">Primary color</Label>
+                <Input
+                  id="edit-team-primary"
+                  type="color"
+                  value={editPrimaryColor}
+                  onChange={(event) => setEditPrimaryColor(event.target.value)}
+                  className="w-full p-1"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-team-secondary">Secondary color</Label>
+                <Input
+                  id="edit-team-secondary"
+                  type="color"
+                  value={editSecondaryColor}
+                  onChange={(event) =>
+                    setEditSecondaryColor(event.target.value)
+                  }
+                  disabled={!editUseSecondary}
+                  className="w-full p-1"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={editUseSecondary}
+                onChange={(event) => setEditUseSecondary(event.target.checked)}
+              />
+              Use a secondary color / gradient
+            </label>
+          </div>
+          {error !== null ? (
+            <p className="text-destructive text-sm">{error}</p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingTeam(null)}
+              disabled={updateTeam.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={onSaveEdit}
+              disabled={updateTeam.isPending}
+            >
+              {updateTeam.isPending ? 'Saving…' : 'Save team'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

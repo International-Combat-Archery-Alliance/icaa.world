@@ -82,9 +82,9 @@ export type Team = {
     homeCity: string;
     status: TeamStatus;
     /**
-     * Optional hex color used for quick visual identification.
+     * Optional ordered team colors (primary first) used for quick visual identification and gradients.
      */
-    color?: string | null;
+    colors?: Array<string>;
     /**
      * Player UUID of the captain. Nullable in the MVP; unverified until player-profiles lands.
      */
@@ -93,11 +93,19 @@ export type Team = {
     readonly updatedAt?: string;
 };
 
-export type TeamColorUpdateRequest = {
+export type TeamUpdateRequest = {
     /**
-     * New display color, or null to clear it.
+     * New team name. Omit to keep the current name.
      */
-    color?: string | null;
+    name?: string;
+    /**
+     * New home city. Omit to keep the current city.
+     */
+    homeCity?: string;
+    /**
+     * New ordered display colors; an empty array clears them.
+     */
+    colors?: Array<string>;
     /**
      * Expected team version for optimistic concurrency.
      */
@@ -607,7 +615,7 @@ export type GetEventsV1TeamsByIdTeamIdResponses = {
 export type GetEventsV1TeamsByIdTeamIdResponse = GetEventsV1TeamsByIdTeamIdResponses[keyof GetEventsV1TeamsByIdTeamIdResponses];
 
 export type PatchEventsV1TeamsByIdTeamIdData = {
-    body: TeamColorUpdateRequest;
+    body: TeamUpdateRequest;
     path: {
         /**
          * ID of the team
@@ -620,7 +628,7 @@ export type PatchEventsV1TeamsByIdTeamIdData = {
 
 export type PatchEventsV1TeamsByIdTeamIdErrors = {
     /**
-     * Invalid color or body.
+     * Invalid colors or body.
      */
     400: Error;
     /**

@@ -104,9 +104,9 @@ export const postEventsV1Teams = <ThrowOnError extends boolean = false>(options:
 export const getEventsV1TeamsByIdTeamId = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1TeamsByIdTeamIdData, ThrowOnError>): RequestResult<GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsByIdTeamIdErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1TeamsByIdTeamIdResponses, GetEventsV1TeamsByIdTeamIdErrors, ThrowOnError>({ url: '/events/v1/teams/by-id/{teamId}', ...options });
 
 /**
- * Update a team's display color
+ * Update a team
  *
- * Admin endpoint for optimistic color updates.
+ * Admin endpoint for optimistic name, home-city, and color updates.
  */
 export const patchEventsV1TeamsByIdTeamId = <ThrowOnError extends boolean = false>(options: Options<PatchEventsV1TeamsByIdTeamIdData, ThrowOnError>): RequestResult<PatchEventsV1TeamsByIdTeamIdResponses, PatchEventsV1TeamsByIdTeamIdErrors, ThrowOnError> => (options.client ?? client).patch<PatchEventsV1TeamsByIdTeamIdResponses, PatchEventsV1TeamsByIdTeamIdErrors, ThrowOnError>({
     security: [{

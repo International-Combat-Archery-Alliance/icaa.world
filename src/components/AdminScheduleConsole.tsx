@@ -62,6 +62,7 @@ import {
   TIEBREAKER_OPTIONS,
 } from '@/lib/tiebreakers';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
+import { teamColorBackground } from '@/lib/teamColors';
 
 interface AdminScheduleConsoleProps {
   eventId: string;
@@ -972,7 +973,9 @@ function GameEditorDialog({
                     <span className="inline-flex items-center gap-2">
                       <span
                         className="border-border h-3 w-3 shrink-0 rounded-full border"
-                        style={{ backgroundColor: team.color ?? '#CBD5E1' }}
+                        style={{
+                          background: teamColorBackground(team.colors),
+                        }}
                       />
                       {team.name}
                     </span>
@@ -993,7 +996,9 @@ function GameEditorDialog({
                     <span className="inline-flex items-center gap-2">
                       <span
                         className="border-border h-3 w-3 shrink-0 rounded-full border"
-                        style={{ backgroundColor: team.color ?? '#CBD5E1' }}
+                        style={{
+                          background: teamColorBackground(team.colors),
+                        }}
                       />
                       {team.name}
                     </span>

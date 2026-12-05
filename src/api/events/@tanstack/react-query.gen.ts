@@ -270,9 +270,9 @@ export const getEventsV1TeamsByIdTeamIdOptions = (options: Options<GetEventsV1Te
 });
 
 /**
- * Update a team's display color
+ * Update a team
  *
- * Admin endpoint for optimistic color updates.
+ * Admin endpoint for optimistic name, home-city, and color updates.
  */
 export const patchEventsV1TeamsByIdTeamIdMutation = (options?: Partial<Options<PatchEventsV1TeamsByIdTeamIdData>>): UseMutationOptions<PatchEventsV1TeamsByIdTeamIdResponse, PatchEventsV1TeamsByIdTeamIdError, Options<PatchEventsV1TeamsByIdTeamIdData>> => {
     const mutationOptions: UseMutationOptions<PatchEventsV1TeamsByIdTeamIdResponse, PatchEventsV1TeamsByIdTeamIdError, Options<PatchEventsV1TeamsByIdTeamIdData>> = {

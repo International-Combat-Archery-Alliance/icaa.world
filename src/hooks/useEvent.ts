@@ -99,7 +99,7 @@ export function useCreateTeam() {
   return useMutation(postEventsV1TeamsMutation());
 }
 
-export function useUpdateTeamColor() {
+export function useUpdateTeam() {
   return useMutation(patchEventsV1TeamsByIdTeamIdMutation());
 }
 
