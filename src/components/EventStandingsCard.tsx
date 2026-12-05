@@ -13,9 +13,15 @@ import {
   useTeamColorMap,
   liveRevalidateInterval,
 } from '@/hooks/useEvent';
-import type { Event } from '@/hooks/useEvent';
+import type { Event, Standing } from '@/hooks/useEvent';
 import { formatTiebreakers } from '@/lib/tiebreakers';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
+
+function recordLabel(row: Standing): string {
+  return row.draws > 0
+    ? `${row.wins}-${row.draws}-${row.losses}`
+    : `${row.wins}-${row.losses}`;
+}
 
 interface EventStandingsCardProps {
   eventId: string;
@@ -48,42 +54,88 @@ function EventStandingsCard({
           <p>No schedule yet</p>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Rank</TableHead>
-                  <TableHead>Team</TableHead>
-                  <TableHead>Record</TableHead>
-                  <TableHead>Net Points</TableHead>
-                  <TableHead>Points For</TableHead>
-                  <TableHead>Points Against</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(data?.standings ?? []).map((row) => (
-                  <TableRow key={row.teamId}>
-                    <TableCell>{row.dns ? '–' : row.qualifyingRank}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <TeamInitialsBadge
-                          name={row.teamName}
-                          colors={teamColors.get(row.teamId)}
-                        />
-                        <span>{row.teamName}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {row.draws > 0
-                        ? `${row.wins}-${row.draws}-${row.losses}`
-                        : `${row.wins}-${row.losses}`}
-                    </TableCell>
-                    <TableCell>{row.net}</TableCell>
-                    <TableCell>{row.pf}</TableCell>
-                    <TableCell>{row.pa}</TableCell>
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Rank</TableHead>
+                    <TableHead>Team</TableHead>
+                    <TableHead>Record</TableHead>
+                    <TableHead>Net Points</TableHead>
+                    <TableHead>Points For</TableHead>
+                    <TableHead>Points Against</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {(data?.standings ?? []).map((row) => (
+                    <TableRow key={row.teamId}>
+                      <TableCell>
+                        {row.dns ? '–' : row.qualifyingRank}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <TeamInitialsBadge
+                            name={row.teamName}
+                            colors={teamColors.get(row.teamId)}
+                          />
+                          <span>{row.teamName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{recordLabel(row)}</TableCell>
+                      <TableCell>{row.net}</TableCell>
+                      <TableCell>{row.pf}</TableCell>
+                      <TableCell>{row.pa}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            <div className="divide-y md:hidden">
+              {(data?.standings ?? []).map((row) => (
+                <div key={row.teamId} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="text-muted-foreground w-5 shrink-0 text-right text-sm tabular-nums">
+                        {row.dns ? '–' : row.qualifyingRank}
+                      </span>
+                      <TeamInitialsBadge
+                        name={row.teamName}
+                        colors={teamColors.get(row.teamId)}
+                        className="h-5 w-5 text-[9px]"
+                      />
+                      <span className="min-w-0 truncate font-medium">
+                        {row.teamName}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">
+                      {recordLabel(row)}
+                    </span>
+                  </div>
+                  <div className="text-muted-foreground mt-1.5 grid grid-cols-3 gap-2 pl-7 text-xs">
+                    <span>
+                      Net{' '}
+                      <span className="text-foreground font-medium tabular-nums">
+                        {row.net}
+                      </span>
+                    </span>
+                    <span>
+                      PF{' '}
+                      <span className="text-foreground font-medium tabular-nums">
+                        {row.pf}
+                      </span>
+                    </span>
+                    <span>
+                      PA{' '}
+                      <span className="text-foreground font-medium tabular-nums">
+                        {row.pa}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <p className="text-muted-foreground mt-3 text-xs">
               Tiebreakers (in order): {formatTiebreakers(tiebreakers)}
             </p>
