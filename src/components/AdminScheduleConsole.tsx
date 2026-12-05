@@ -45,7 +45,7 @@ import {
   useCreateGame,
   useDeleteGame,
   useGenerateSchedule,
-  useGetAllTeams,
+  useGetEventTeams,
   useGetEvent,
   useGetGames,
   useInvalidateEventSchedule,
@@ -104,12 +104,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const { data: eventData, refetch: refetchEvent } = useGetEvent(eventId);
   const updateEvent = useUpdateEvent();
   const updateEventCache = useUpdateEventDataAfterMutate();
-  const {
-    data: teamsData,
-    hasNextPage: hasMoreTeams,
-    fetchNextPage: fetchMoreTeams,
-    isFetchingNextPage: isFetchingMoreTeams,
-  } = useGetAllTeams();
+  const { data: eventTeamsData } = useGetEventTeams(eventId);
   const generateMutation = useGenerateSchedule();
   const deleteMutation = useDeleteGame();
 
@@ -130,13 +125,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [finalizeMessage, setFinalizeMessage] = useState<string | null>(null);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
 
-  const teams: Team[] = teamsData?.pages.flatMap((page) => page.teams) ?? [];
+  const teams: Team[] = eventTeamsData?.teams.map((item) => item.team) ?? [];
 
-  useEffect(() => {
-    if (hasMoreTeams && !isFetchingMoreTeams) {
-      void fetchMoreTeams();
-    }
-  }, [hasMoreTeams, isFetchingMoreTeams, fetchMoreTeams]);
   const rounds = groupGamesByRound(gamesData?.games ?? []);
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
@@ -1229,7 +1219,7 @@ function GameEditorDialog({
 
         {teams.length === 0 ? (
           <p className="text-destructive text-sm">
-            No teams exist yet. Create teams before adding games by hand.
+            No teams are assigned to this event. Add teams in Event Teams first.
           </p>
         ) : null}
         {error !== null ? (
