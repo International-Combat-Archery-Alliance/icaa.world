@@ -123,8 +123,12 @@ function EventDetailsTemplate({ event }: { event: Event }) {
   });
   const isEventInPast = DateTime.now() > eventEndDate;
   const hasEventStarted = DateTime.now() >= eventStartDate;
+  // Hide the registration card once the event starts, except while
+  // registration is still open and the event has not finished. That keeps the
+  // long-running circuit placeholder event usable without showing a closed
+  // registration card on normal completed events.
   const showRegistration =
-    !hasEventStarted && (!isEventInPast || !isRegistrationClosed);
+    !isEventInPast && (!hasEventStarted || !isRegistrationClosed);
   const bostonChampionshipsGameResults = [
     {
       game: 1,
