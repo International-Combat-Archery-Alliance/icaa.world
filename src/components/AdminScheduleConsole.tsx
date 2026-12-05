@@ -53,6 +53,18 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
 
+  const qualifyingGames = (gamesData?.games ?? []).filter(
+    (game) => game.phase === 'QUALIFYING',
+  );
+  const maxRound = qualifyingGames.reduce(
+    (max, game) => Math.max(max, game.round),
+    0,
+  );
+  const nextRound = maxRound + 1;
+  const unplayedInLatestRound = qualifyingGames.filter(
+    (game) => game.round === maxRound && game.status === 'SCHEDULED',
+  ).length;
+
   const onGenerate = () => {
     setGenerateError(null);
     setGeneratedCount(null);
@@ -63,7 +75,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           format,
           mirror: format === 'ROUND_ROBIN' ? mirror : undefined,
           round: format === 'SWISS' && round !== '' ? Number(round) : undefined,
-          replace: format === 'ROUND_ROBIN' && replace ? true : undefined,
+          replace: replace ? true : undefined,
         },
       },
       {
@@ -139,9 +151,25 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 checked={replace}
                 onChange={(event) => setReplace(event.target.checked)}
               />
-              Replace unplayed games (refused once results exist)
+              Replace unplayed games (keeps recorded results)
             </label>
           </div>
+          {format === 'SWISS' ? (
+            <div className="space-y-1 text-sm">
+              <p className="text-muted-foreground">
+                Swiss is generated one round at a time from prior results. Enter
+                or confirm every score in the current round, then generate again
+                with Round blank to pair round {nextRound}.
+              </p>
+              {unplayedInLatestRound > 0 ? (
+                <p className="text-amber-700">
+                  Round {maxRound} still has {unplayedInLatestRound} unplayed
+                  game{unplayedInLatestRound === 1 ? '' : 's'}. Generating the
+                  next round now will pair from incomplete standings.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="flex items-center gap-4">
             <Button onClick={onGenerate} disabled={generateMutation.isPending}>
               {generateMutation.isPending ? 'Generating…' : 'Generate'}
