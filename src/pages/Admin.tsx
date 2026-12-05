@@ -17,6 +17,7 @@ import {
   useGetEvents,
   useUpdateEventDataAfterMutate,
 } from '@/hooks/useEvent';
+import { useQueryParamState } from '@/hooks/useQueryParamState';
 import {
   Card,
   CardContent,
@@ -125,10 +126,9 @@ export function AdminPage() {
   useTitle('Admin Panel - ICAA');
   const location = useLocation();
   const navigate = useNavigate();
-  const [eventId, setEventId] = useState<string | undefined>(undefined);
-  const [scheduleEventId, setScheduleEventId] = useState<string | undefined>(
-    undefined,
-  );
+  const [eventId, setEventId] = useQueryParamState('registrationEvent');
+  const [scheduleEventId, setScheduleEventId] =
+    useQueryParamState('scheduleEvent');
   const [donationDateRange, setDonationDateRange] = useState<
     DateRange | undefined
   >(undefined);
@@ -151,7 +151,14 @@ export function AdminPage() {
     : 'create-event';
 
   const handleTabChange = (value: string) => {
-    navigate(`/admin#${value}`, { replace: true });
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: `#${value}`,
+      },
+      { replace: true },
+    );
   };
 
   const toggleNavCollapsed = () => {
@@ -265,7 +272,10 @@ export function AdminPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-6">
-                    <SelectEvent setEventId={setEventId} />
+                    <SelectEvent
+                      eventId={eventId}
+                      onEventIdChange={setEventId}
+                    />
                     <SignUpInfoCards eventId={eventId} />
                     <EventRegistrationTable eventId={eventId} />
                   </div>
@@ -282,7 +292,10 @@ export function AdminPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-6">
-                  <SelectEvent setEventId={setScheduleEventId} />
+                  <SelectEvent
+                    eventId={scheduleEventId}
+                    onEventIdChange={setScheduleEventId}
+                  />
                   {scheduleEventId ? (
                     <AdminScheduleConsole eventId={scheduleEventId} />
                   ) : (
@@ -420,7 +433,7 @@ function CreateEventForm() {
 }
 
 function UpdateEventForm() {
-  const [eventId, setEventId] = useState<string | undefined>(undefined);
+  const [eventId, setEventId] = useQueryParamState('editEvent');
   const [successDialogEventName, setSuccessDialogEventName] = useState('');
 
   const { data } = useGetEvent(eventId);
@@ -434,7 +447,7 @@ function UpdateEventForm() {
         <CardDescription> Select the event to edit</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
-        <SelectEvent setEventId={setEventId} />
+        <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
         <AdminEventForm
           mode={AdminEventMode.EDIT}
           onSuccess={(v) => {
@@ -466,12 +479,18 @@ function UpdateEventForm() {
   );
 }
 
-function SelectEvent({ setEventId }: { setEventId: (v: string) => void }) {
+function SelectEvent({
+  eventId,
+  onEventIdChange,
+}: {
+  eventId: string | undefined;
+  onEventIdChange: (v: string) => void;
+}) {
   // TODO: need to handle pagination
   const { data: events } = useGetEvents();
 
   return (
-    <Select onValueChange={(v) => setEventId(v)}>
+    <Select value={eventId ?? ''} onValueChange={onEventIdChange}>
       <SelectTrigger className="w-[180px] bg-white">
         <SelectValue placeholder="Select an Event" />
       </SelectTrigger>
