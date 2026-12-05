@@ -1,5 +1,11 @@
 import { Fragment } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -54,6 +60,7 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const rounds = groupGamesByRound(games);
   const hasSchedule = games.length > 0;
   const scheduleTitle = hasPlayoffs ? 'Qualifying Schedule' : 'Schedule';
+  const scheduleFormatSummary = summarizeMatchFormats(games);
   const liveCount = games.filter(
     (game) => game.status === 'IN_PROGRESS',
   ).length;
@@ -72,6 +79,11 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
             </span>
           ) : null}
         </CardTitle>
+        {scheduleFormatSummary ? (
+          <CardDescription>
+            Match format: {scheduleFormatSummary}
+          </CardDescription>
+        ) : null}
       </CardHeader>
       <CardContent className="max-h-[50vh] overflow-y-auto overscroll-contain lg:max-h-[70vh]">
         {isLoading ? (
