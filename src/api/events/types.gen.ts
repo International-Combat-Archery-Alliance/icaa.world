@@ -291,6 +291,14 @@ export type GameResultRequest = {
     version: number;
 };
 
+export type GameFormatRequest = {
+    matchFormat?: MatchFormat | null;
+    /**
+     * Expected game version for optimistic concurrency.
+     */
+    version: number;
+};
+
 export type PlayoffGenerateRequest = {
     type: PlayoffType;
     /**
@@ -1180,6 +1188,57 @@ export type PutEventsV1EventIdGamesGameNoResultResponses = {
 };
 
 export type PutEventsV1EventIdGamesGameNoResultResponse = PutEventsV1EventIdGamesGameNoResultResponses[keyof PutEventsV1EventIdGamesGameNoResultResponses];
+
+export type PutEventsV1EventIdGamesGameNoFormatData = {
+    /**
+     * The new match format and the expected game version
+     */
+    body: GameFormatRequest;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+        /**
+         * Per-event game number
+         */
+        gameNo: number;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/games/{gameNo}/format';
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatErrors = {
+    /**
+     * Bad request.
+     */
+    400: Error;
+    /**
+     * Event or game not found.
+     */
+    404: Error;
+    /**
+     * Event FINALIZED or version conflict.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatError = PutEventsV1EventIdGamesGameNoFormatErrors[keyof PutEventsV1EventIdGamesGameNoFormatErrors];
+
+export type PutEventsV1EventIdGamesGameNoFormatResponses = {
+    /**
+     * The updated game.
+     */
+    200: {
+        game: Game;
+    };
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatResponse = PutEventsV1EventIdGamesGameNoFormatResponses[keyof PutEventsV1EventIdGamesGameNoFormatResponses];
 
 export type PostEventsV1EventIdPlayoffsGenerateData = {
     /**
