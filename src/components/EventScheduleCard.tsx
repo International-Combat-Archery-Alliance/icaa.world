@@ -40,6 +40,9 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const games = data?.games ?? [];
   const rounds = groupGamesByRound(games);
   const hasSchedule = games.length > 0;
+  const liveCount = games.filter(
+    (game) => game.status === 'IN_PROGRESS',
+  ).length;
   const upcomingGames =
     eventStatus === 'IN_PROGRESS'
       ? [...games]
@@ -60,7 +63,18 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle className="text-primary">Schedule</CardTitle>
+        <CardTitle className="text-primary flex items-center gap-2">
+          Schedule
+          {liveCount > 0 ? (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-red-600 uppercase">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+              </span>
+              Live
+            </span>
+          ) : null}
+        </CardTitle>
       </CardHeader>
       <CardContent className="max-h-[50vh] overflow-y-auto lg:max-h-none lg:overflow-y-visible">
         {isLoading ? (
@@ -114,7 +128,19 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                     {group.games.map((game) => (
                       <TableRow key={game.gameNo}>
                         <TableCell className="text-center">
-                          {game.gameNo}
+                          <span className="inline-flex items-center gap-1">
+                            {game.gameNo}
+                            {game.status === 'IN_PROGRESS' ? (
+                              <span
+                                className="relative flex h-2 w-2"
+                                title="Live"
+                              >
+                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                                <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                                <span className="sr-only">Live</span>
+                              </span>
+                            ) : null}
+                          </span>
                         </TableCell>
                         <TableCell
                           className="truncate text-center"
