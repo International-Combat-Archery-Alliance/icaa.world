@@ -126,9 +126,7 @@ export function AdminPage() {
   useTitle('Admin Panel - ICAA');
   const location = useLocation();
   const navigate = useNavigate();
-  const [eventId, setEventId] = useQueryParamState('registrationEvent');
-  const [scheduleEventId, setScheduleEventId] =
-    useQueryParamState('scheduleEvent');
+  const [eventId, setEventId] = useQueryParamState('event');
   const [donationDateRange, setDonationDateRange] = useState<
     DateRange | undefined
   >(undefined);
@@ -260,7 +258,7 @@ export function AdminPage() {
               <CreateEventForm />
             </TabsContent>
             <TabsContent value="edit-event" className="mt-0">
-              <UpdateEventForm />
+              <UpdateEventForm eventId={eventId} setEventId={setEventId} />
             </TabsContent>
             <TabsContent value="view-registration" className="mt-0">
               <Card>
@@ -292,15 +290,9 @@ export function AdminPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-6">
-                  <SelectEvent
-                    eventId={scheduleEventId}
-                    onEventIdChange={setScheduleEventId}
-                  />
-                  {scheduleEventId ? (
-                    <AdminScheduleConsole
-                      key={scheduleEventId}
-                      eventId={scheduleEventId}
-                    />
+                  <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
+                  {eventId ? (
+                    <AdminScheduleConsole key={eventId} eventId={eventId} />
                   ) : (
                     <p className="text-muted-foreground text-sm">
                       Select an event to manage its schedule.
@@ -435,8 +427,13 @@ function CreateEventForm() {
   );
 }
 
-function UpdateEventForm() {
-  const [eventId, setEventId] = useQueryParamState('editEvent');
+function UpdateEventForm({
+  eventId,
+  setEventId,
+}: {
+  eventId: string | undefined;
+  setEventId: (value: string) => void;
+}) {
   const [successDialogEventName, setSuccessDialogEventName] = useState('');
 
   const { data } = useGetEvent(eventId);
