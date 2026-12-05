@@ -41,7 +41,7 @@ function scoreLabel(game: Game): string {
 function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetGames(eventId, revalidate);
-  const teamColors = useTeamColorMap();
+  const teamColors = useTeamColorMap(eventId);
 
   const games = data?.games ?? [];
   const rounds = groupGamesByRound(games);

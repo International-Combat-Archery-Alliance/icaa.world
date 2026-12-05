@@ -4,6 +4,7 @@ import { useTeamColorMap } from '@/hooks/useEvent';
 import type { Game } from '@/hooks/useEvent';
 
 interface EventLiveGamesCardProps {
+  eventId: string;
   games: Game[];
 }
 
@@ -15,8 +16,8 @@ function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
   return entry.teamName ?? 'TBD';
 }
 
-function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
-  const teamColors = useTeamColorMap();
+function EventLiveGamesCard({ eventId, games }: EventLiveGamesCardProps) {
+  const teamColors = useTeamColorMap(eventId);
   const liveGames = games.filter((game) => game.status === 'IN_PROGRESS');
   if (liveGames.length === 0) {
     return null;

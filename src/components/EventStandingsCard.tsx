@@ -38,7 +38,7 @@ function EventStandingsCard({
 }: EventStandingsCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
-  const teamColors = useTeamColorMap();
+  const teamColors = useTeamColorMap(eventId);
 
   return (
     <Card className="self-start">

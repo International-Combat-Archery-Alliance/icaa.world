@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -101,22 +101,13 @@ export function useGetAllTeams() {
   });
 }
 
-export function useTeamColorMap() {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useGetAllTeams();
-
-  useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      void fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+export function useTeamColorMap(eventId: string) {
+  const { data } = useGetEventTeams(eventId);
 
   return useMemo(() => {
     const map = new Map<string, string[]>();
-    for (const page of data?.pages ?? []) {
-      for (const team of page.teams) {
-        map.set(team.id, team.colors ?? []);
-      }
+    for (const eventTeam of data?.teams ?? []) {
+      map.set(eventTeam.team.id, eventTeam.team.colors ?? []);
     }
     return map;
   }, [data]);

@@ -580,7 +580,7 @@ function EventDetailsTemplate({ event }: { event: Event }) {
       </div>
 
       {!isLegacyScheduleEvent ? (
-        <EventLiveGamesCard games={gamesData?.games ?? []} />
+        <EventLiveGamesCard eventId={event.id} games={gamesData?.games ?? []} />
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
