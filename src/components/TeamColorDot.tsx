@@ -14,10 +14,7 @@ function TeamColorDot({ colors, className }: TeamColorDotProps) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        'inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-black/20',
-        className,
-      )}
+      className={cn('inline-block h-4 w-4 shrink-0 rounded-full', className)}
       style={{ background: teamColorSegments(colors) }}
     />
   );

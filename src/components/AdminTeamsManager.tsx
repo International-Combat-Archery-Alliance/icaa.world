@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table';
 import { useCreateTeam, useGetAllTeams, useUpdateTeam } from '@/hooks/useEvent';
 import type { Team } from '@/hooks/useEvent';
-import { teamColorBackground } from '@/lib/teamColors';
+import { TeamColorDot } from '@/components/TeamColorDot';
 
 const DEFAULT_PRIMARY_COLOR = '#E4572E';
 const DEFAULT_SECONDARY_COLOR = '#1D3557';
@@ -311,13 +311,12 @@ function AdminTeamsManager() {
                 {teams.map((team) => (
                   <TableRow key={team.id}>
                     <TableCell>
-                      <span
-                        className="border-border inline-block h-6 w-10 rounded-md border"
-                        style={{
-                          background: teamColorBackground(team.colors),
-                        }}
-                        title={team.colors?.join(', ') ?? 'No colors set'}
-                      />
+                      <span title={team.colors?.join(', ') ?? 'No colors set'}>
+                        <TeamColorDot
+                          colors={team.colors}
+                          className="h-6 w-6"
+                        />
+                      </span>
                     </TableCell>
                     <TableCell className="font-medium">{team.name}</TableCell>
                     <TableCell>{team.homeCity}</TableCell>

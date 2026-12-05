@@ -61,8 +61,8 @@ import {
   TIEBREAKER_LABELS,
   TIEBREAKER_OPTIONS,
 } from '@/lib/tiebreakers';
+import { TeamColorDot } from '@/components/TeamColorDot';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
-import { teamColorBackground } from '@/lib/teamColors';
 
 interface AdminScheduleConsoleProps {
   eventId: string;
@@ -971,12 +971,7 @@ function GameEditorDialog({
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">
-                      <span
-                        className="border-border h-3 w-3 shrink-0 rounded-full border"
-                        style={{
-                          background: teamColorBackground(team.colors),
-                        }}
-                      />
+                      <TeamColorDot colors={team.colors} className="h-3 w-3" />
                       {team.name}
                     </span>
                   </SelectItem>
@@ -994,12 +989,7 @@ function GameEditorDialog({
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">
-                      <span
-                        className="border-border h-3 w-3 shrink-0 rounded-full border"
-                        style={{
-                          background: teamColorBackground(team.colors),
-                        }}
-                      />
+                      <TeamColorDot colors={team.colors} className="h-3 w-3" />
                       {team.name}
                     </span>
                   </SelectItem>
