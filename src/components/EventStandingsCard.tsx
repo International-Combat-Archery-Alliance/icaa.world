@@ -10,18 +10,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGetStandings, liveRevalidateInterval } from '@/hooks/useEvent';
 import type { Event } from '@/hooks/useEvent';
-
-type Tiebreaker = NonNullable<Event['tiebreakers']>[number];
-
-const DEFAULT_TIEBREAKERS: Tiebreaker[] = ['NET', 'WINS', 'PF', 'NAME'];
-
-const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
-  NET: 'Net Points',
-  WINS: 'Wins',
-  DRAWS: 'Draws',
-  PF: 'Points For',
-  NAME: 'Team Name',
-};
+import { formatTiebreakers } from '@/lib/tiebreakers';
 
 interface EventStandingsCardProps {
   eventId: string;
@@ -38,8 +27,6 @@ function EventStandingsCard({
 }: EventStandingsCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
-  const tiebreakOrder =
-    tiebreakers && tiebreakers.length > 0 ? tiebreakers : DEFAULT_TIEBREAKERS;
 
   return (
     <Card className="h-full">
@@ -82,10 +69,7 @@ function EventStandingsCard({
               </TableBody>
             </Table>
             <p className="text-muted-foreground mt-3 text-xs">
-              Tiebreakers (in order):{' '}
-              {tiebreakOrder
-                .map((tiebreaker) => TIEBREAKER_LABELS[tiebreaker])
-                .join(' → ')}
+              Tiebreakers (in order): {formatTiebreakers(tiebreakers)}
             </p>
           </>
         )}

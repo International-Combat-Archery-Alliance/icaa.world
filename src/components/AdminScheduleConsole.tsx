@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,13 +43,24 @@ import {
   useCreateGame,
   useDeleteGame,
   useGenerateSchedule,
+  useGetEvent,
   useGetGames,
   useGetTeams,
   useInvalidateEventSchedule,
+  useUpdateEvent,
+  useUpdateEventDataAfterMutate,
   useUpdateGameSchedule,
   useUpdateGameScore,
 } from '@/hooks/useEvent';
-import type { Game, Team } from '@/hooks/useEvent';
+import type { Event, Game, Team } from '@/hooks/useEvent';
+import type { Tiebreaker } from '@/api/events';
+import {
+  DEFAULT_TIEBREAKERS,
+  resolveTiebreakers,
+  TIEBREAKER_LABELS,
+  TIEBREAKER_OPTIONS,
+} from '@/lib/tiebreakers';
+import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
 
 interface AdminScheduleConsoleProps {
   eventId: string;
@@ -89,6 +100,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const teams: Team[] = teamsData?.teams ?? [];
+  const rounds = groupGamesByRound(gamesData?.games ?? []);
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
   );
@@ -245,6 +257,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           </div>
         </CardContent>
       </Card>
+      <TiebreakerEditor eventId={eventId} />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-primary">Games &amp; scores</CardTitle>
@@ -278,17 +291,29 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(gamesData?.games ?? []).map((game) => (
-                  <ScoreRow
-                    key={game.gameNo}
-                    eventId={eventId}
-                    game={game}
-                    onEdit={() => setEditorGame(game)}
-                    onDelete={() => {
-                      setDeleteError(null);
-                      setDeletingGame(game);
-                    }}
-                  />
+                {rounds.map((group) => (
+                  <Fragment key={group.key}>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableCell
+                        colSpan={8}
+                        className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
+                      >
+                        {roundLabel(group)}
+                      </TableCell>
+                    </TableRow>
+                    {group.games.map((game) => (
+                      <ScoreRow
+                        key={game.gameNo}
+                        eventId={eventId}
+                        game={game}
+                        onEdit={() => setEditorGame(game)}
+                        onDelete={() => {
+                          setDeleteError(null);
+                          setDeletingGame(game);
+                        }}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>
@@ -351,6 +376,160 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   );
 }
 
+function TiebreakerEditor({ eventId }: { eventId: string }) {
+  const { data, isLoading, isError } = useGetEvent(eventId);
+  const updateEvent = useUpdateEvent();
+  const updateEventCache = useUpdateEventDataAfterMutate();
+  const [order, setOrder] = useState<Tiebreaker[]>(DEFAULT_TIEBREAKERS);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (data?.event) {
+      setOrder(resolveTiebreakers(data.event.tiebreakers));
+    }
+  }, [data]);
+
+  const event = data?.event;
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-20 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError || !event) {
+    return null;
+  }
+
+  const onSave = () => {
+    setMessage(null);
+    setError(null);
+    if (new Set(order).size !== order.length) {
+      setError('Each tiebreaker can only be used once.');
+      return;
+    }
+
+    const body = {
+      name: event.name,
+      location: event.location,
+      timeZone: event.timeZone,
+      startTime: event.startTime,
+      endTime: event.endTime,
+      registrationCloseTime: event.registrationCloseTime,
+      registrationOptions: event.registrationOptions,
+      allowedTeamSizeRange: event.allowedTeamSizeRange,
+      status: event.status,
+      tiebreakers: order,
+      rulesDocLink: event.rulesDocLink,
+      imageName: event.imageName,
+      media: event.media,
+    } as Event;
+
+    updateEvent.mutate(
+      { body, path: { id: event.id } },
+      {
+        onSuccess: () => {
+          updateEventCache({ ...event, tiebreakers: order });
+          setMessage('Tiebreaker order saved.');
+        },
+        onError: (mutationError: unknown) => {
+          setError(
+            mutationError instanceof Error
+              ? mutationError.message
+              : 'Could not save the tiebreaker order.',
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-muted-foreground text-sm">
+          Used for standings sorting and Swiss pairing. Omitted values fall back
+          to Net Points, Wins, Points For, then Team Name.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {order.map((tiebreaker, index) => (
+            <div key={index} className="space-y-2">
+              <Label htmlFor={`tiebreaker-${index}`}>
+                Priority {index + 1}
+              </Label>
+              <Select
+                value={tiebreaker}
+                onValueChange={(value) => {
+                  setOrder((current) => {
+                    const next = [...current];
+                    const existingIndex = next.indexOf(value as Tiebreaker);
+                    if (existingIndex >= 0 && existingIndex !== index) {
+                      next[existingIndex] = current[index];
+                    }
+                    next[index] = value as Tiebreaker;
+                    return next;
+                  });
+                  setMessage(null);
+                  setError(null);
+                }}
+              >
+                <SelectTrigger id={`tiebreaker-${index}`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIEBREAKER_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {TIEBREAKER_LABELS[option]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            size="sm"
+            onClick={onSave}
+            disabled={updateEvent.isPending}
+          >
+            {updateEvent.isPending ? 'Saving…' : 'Save tiebreakers'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setOrder([...DEFAULT_TIEBREAKERS]);
+              setMessage(null);
+              setError(null);
+            }}
+          >
+            Use default
+          </Button>
+          {message !== null ? (
+            <p className="text-sm text-green-700">{message}</p>
+          ) : null}
+          {error !== null ? (
+            <p className="text-destructive text-sm">{error}</p>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function teamShort(game: Game, side: 'sideA' | 'sideB'): string {
   const entry = game[side];
   if (entry.isBye) {
@@ -378,6 +557,7 @@ function ScoreRow({
   const [scoreB, setScoreB] = useState(game.scoreB?.toString() ?? '');
   const [forfeitSide, setForfeitSide] = useState(game.forfeitSide ?? '');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const bothScoresEntered = scoreA.trim() !== '' && scoreB.trim() !== '';
   // Resync inputs only when fresh server data arrives (e.g. a sibling
   // live-poll or another admin saved): background polls with no changes
   // keep the same version and never clobber drafts.
@@ -392,6 +572,17 @@ function ScoreRow({
       setSaveError(null);
     }
   }, [game, syncedVersion]);
+
+  // Entering both scores is the normal completion path. Keep the status
+  // dropdown in sync so the admin sees the row move to COMPLETED before
+  // saving; clearing a score returns it to SCHEDULED.
+  useEffect(() => {
+    if (status === 'SCHEDULED' && bothScoresEntered) {
+      setStatus('COMPLETED');
+    } else if (status === 'COMPLETED' && !bothScoresEntered) {
+      setStatus('SCHEDULED');
+    }
+  }, [status, bothScoresEntered]);
 
   if (game.status === 'BYE') {
     return (
@@ -420,21 +611,32 @@ function ScoreRow({
 
   const onSave = () => {
     setSaveError(null);
+    let effectiveStatus = status;
+    if (effectiveStatus === 'SCHEDULED' && bothScoresEntered) {
+      effectiveStatus = 'COMPLETED';
+    } else if (effectiveStatus === 'COMPLETED' && !bothScoresEntered) {
+      effectiveStatus = 'SCHEDULED';
+    }
+    setStatus(effectiveStatus);
+    const clearScores =
+      effectiveStatus === 'SCHEDULED' || effectiveStatus === 'CANCELLED';
     updateMutation.mutate(
       {
         path: { eventId, gameNo: game.gameNo },
         body: {
-          status: status as
+          status: effectiveStatus as
             | 'SCHEDULED'
             | 'COMPLETED'
             | 'FORFEIT'
             | 'DOUBLE_FORFEIT'
             | 'CANCELLED'
             | 'BYE',
-          scoreA: scoreA === '' ? null : Number(scoreA),
-          scoreB: scoreB === '' ? null : Number(scoreB),
+          scoreA: clearScores || scoreA === '' ? null : Number(scoreA),
+          scoreB: clearScores || scoreB === '' ? null : Number(scoreB),
           forfeitSide:
-            forfeitSide === '' ? undefined : (forfeitSide as 'A' | 'B'),
+            effectiveStatus === 'FORFEIT' && forfeitSide !== ''
+              ? (forfeitSide as 'A' | 'B')
+              : undefined,
           version: game.version,
         },
       },
