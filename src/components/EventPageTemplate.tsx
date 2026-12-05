@@ -115,11 +115,16 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     zone: event.timeZone,
   });
   const isRegistrationClosed = DateTime.now() > closeRegDate;
+  const eventStartDate = DateTime.fromISO(event.startTime, {
+    zone: event.timeZone,
+  });
   const eventEndDate = DateTime.fromISO(event.endTime, {
     zone: event.timeZone,
   });
   const isEventInPast = DateTime.now() > eventEndDate;
-  const showRegistration = !isEventInPast || !isRegistrationClosed;
+  const hasEventStarted = DateTime.now() >= eventStartDate;
+  const showRegistration =
+    !hasEventStarted && (!isEventInPast || !isRegistrationClosed);
   const bostonChampionshipsGameResults = [
     {
       game: 1,
