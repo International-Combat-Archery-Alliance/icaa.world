@@ -148,31 +148,31 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                             ) : null}
                           </span>
                         </TableCell>
-                        <TableCell className="text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <TeamInitialsBadge
-                              name={sideLabel(game, 'sideA')}
-                              colors={teamColors.get(game.sideA.teamId ?? '')}
-                            />
+                        <TableCell>
+                          <div className="flex items-center justify-end gap-2">
                             <span
-                              className="truncate"
+                              className="min-w-0 truncate text-right"
                               title={sideLabel(game, 'sideA')}
                             >
                               {sideLabel(game, 'sideA')}
                             </span>
+                            <TeamInitialsBadge
+                              name={sideLabel(game, 'sideA')}
+                              colors={teamColors.get(game.sideA.teamId ?? '')}
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="text-center whitespace-nowrap">
                           {scoreLabel(game)}
                         </TableCell>
-                        <TableCell className="text-center">
-                          <div className="flex items-center justify-center gap-2">
+                        <TableCell>
+                          <div className="flex items-center justify-start gap-2">
                             <TeamInitialsBadge
                               name={sideLabel(game, 'sideB')}
                               colors={teamColors.get(game.sideB.teamId ?? '')}
                             />
                             <span
-                              className="truncate"
+                              className="min-w-0 truncate"
                               title={sideLabel(game, 'sideB')}
                             >
                               {sideLabel(game, 'sideB')}
