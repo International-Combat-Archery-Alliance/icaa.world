@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/table';
 import { useCreateTeam, useGetAllTeams, useUpdateTeam } from '@/hooks/useEvent';
 import type { Team } from '@/hooks/useEvent';
-import { TeamColorDot } from '@/components/TeamColorDot';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 
 const DEFAULT_PRIMARY_COLOR = '#E4572E';
 const DEFAULT_SECONDARY_COLOR = '#1D3557';
@@ -301,7 +301,6 @@ function AdminTeamsManager() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">Color</TableHead>
                   <TableHead>Team</TableHead>
                   <TableHead>Home city</TableHead>
                   <TableHead>Action</TableHead>
@@ -311,14 +310,15 @@ function AdminTeamsManager() {
                 {teams.map((team) => (
                   <TableRow key={team.id}>
                     <TableCell>
-                      <span title={team.colors?.join(', ') ?? 'No colors set'}>
-                        <TeamColorDot
+                      <div className="flex items-center gap-2.5">
+                        <TeamInitialsBadge
+                          name={team.name}
                           colors={team.colors}
-                          className="h-6 w-6"
+                          className="h-7 w-7 text-[11px]"
                         />
-                      </span>
+                        <span className="font-medium">{team.name}</span>
+                      </div>
                     </TableCell>
-                    <TableCell className="font-medium">{team.name}</TableCell>
                     <TableCell>{team.homeCity}</TableCell>
                     <TableCell>
                       <Button

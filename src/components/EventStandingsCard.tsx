@@ -15,7 +15,7 @@ import {
 } from '@/hooks/useEvent';
 import type { Event } from '@/hooks/useEvent';
 import { formatTiebreakers } from '@/lib/tiebreakers';
-import { TeamColorDot } from '@/components/TeamColorDot';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 
 interface EventStandingsCardProps {
   eventId: string;
@@ -65,7 +65,10 @@ function EventStandingsCard({
                     <TableCell>{row.dns ? '–' : row.qualifyingRank}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <TeamColorDot colors={teamColors.get(row.teamId)} />
+                        <TeamInitialsBadge
+                          name={row.teamName}
+                          colors={teamColors.get(row.teamId)}
+                        />
                         <span>{row.teamName}</span>
                       </div>
                     </TableCell>

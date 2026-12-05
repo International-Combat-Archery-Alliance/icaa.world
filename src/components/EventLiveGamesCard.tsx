@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TeamColorDot } from '@/components/TeamColorDot';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 import { useTeamColorMap } from '@/hooks/useEvent';
 import type { Game } from '@/hooks/useEvent';
 
@@ -47,7 +47,8 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-2">
-                  <TeamColorDot
+                  <TeamInitialsBadge
+                    name={sideLabel(game, 'sideA')}
                     colors={teamColors.get(game.sideA.teamId ?? '')}
                   />
                   <div className="truncate">
@@ -63,7 +64,8 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
               </div>
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-2">
-                  <TeamColorDot
+                  <TeamInitialsBadge
+                    name={sideLabel(game, 'sideB')}
                     colors={teamColors.get(game.sideB.teamId ?? '')}
                   />
                   <div className="truncate">

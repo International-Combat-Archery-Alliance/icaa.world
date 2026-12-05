@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
-import { TeamColorDot } from '@/components/TeamColorDot';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 
 interface EventScheduleCardProps {
   eventId: string;
@@ -150,7 +150,8 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-2">
-                            <TeamColorDot
+                            <TeamInitialsBadge
+                              name={sideLabel(game, 'sideA')}
                               colors={teamColors.get(game.sideA.teamId ?? '')}
                             />
                             <span
@@ -166,7 +167,8 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                         </TableCell>
                         <TableCell className="text-center">
                           <div className="flex items-center justify-center gap-2">
-                            <TeamColorDot
+                            <TeamInitialsBadge
+                              name={sideLabel(game, 'sideB')}
                               colors={teamColors.get(game.sideB.teamId ?? '')}
                             />
                             <span
