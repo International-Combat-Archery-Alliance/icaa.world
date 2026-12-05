@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
 import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
-import { TeamColorBar } from '@/components/TeamColorBar';
+import { TeamColorChip } from '@/components/TeamColorChip';
 
 interface EventScheduleCardProps {
   eventId: string;
@@ -149,31 +149,33 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
                           </span>
                         </TableCell>
                         <TableCell className="text-center">
-                          <div
-                            className="truncate"
-                            title={sideLabel(game, 'sideA')}
-                          >
-                            {sideLabel(game, 'sideA')}
+                          <div className="flex items-center justify-center gap-2">
+                            <TeamColorChip
+                              colors={teamColors.get(game.sideA.teamId ?? '')}
+                            />
+                            <span
+                              className="truncate"
+                              title={sideLabel(game, 'sideA')}
+                            >
+                              {sideLabel(game, 'sideA')}
+                            </span>
                           </div>
-                          <TeamColorBar
-                            colors={teamColors.get(game.sideA.teamId ?? '')}
-                            className="mx-auto mt-1 w-12"
-                          />
                         </TableCell>
                         <TableCell className="text-center whitespace-nowrap">
                           {scoreLabel(game)}
                         </TableCell>
                         <TableCell className="text-center">
-                          <div
-                            className="truncate"
-                            title={sideLabel(game, 'sideB')}
-                          >
-                            {sideLabel(game, 'sideB')}
+                          <div className="flex items-center justify-center gap-2">
+                            <TeamColorChip
+                              colors={teamColors.get(game.sideB.teamId ?? '')}
+                            />
+                            <span
+                              className="truncate"
+                              title={sideLabel(game, 'sideB')}
+                            >
+                              {sideLabel(game, 'sideB')}
+                            </span>
                           </div>
-                          <TeamColorBar
-                            colors={teamColors.get(game.sideB.teamId ?? '')}
-                            className="mx-auto mt-1 w-12"
-                          />
                         </TableCell>
                       </TableRow>
                     ))}

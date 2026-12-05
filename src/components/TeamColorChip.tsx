@@ -1,12 +1,12 @@
 import { teamColorSegments } from '@/lib/teamColors';
 import { cn } from '@/lib/utils';
 
-interface TeamColorBarProps {
+interface TeamColorChipProps {
   colors: string[] | undefined;
   className?: string;
 }
 
-function TeamColorBar({ colors, className }: TeamColorBarProps) {
+function TeamColorChip({ colors, className }: TeamColorChipProps) {
   if (!colors || colors.length === 0) {
     return null;
   }
@@ -15,7 +15,7 @@ function TeamColorBar({ colors, className }: TeamColorBarProps) {
     <span
       aria-hidden="true"
       className={cn(
-        'block h-1.5 w-14 rounded-[2px] border border-black/15',
+        'inline-block h-3 w-5 shrink-0 rounded-[3px] border border-black/20',
         className,
       )}
       style={{ background: teamColorSegments(colors) }}
@@ -23,4 +23,4 @@ function TeamColorBar({ colors, className }: TeamColorBarProps) {
   );
 }
 
-export { TeamColorBar };
+export { TeamColorChip };

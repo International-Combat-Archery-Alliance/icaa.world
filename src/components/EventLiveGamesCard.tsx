@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TeamColorBar } from '@/components/TeamColorBar';
+import { TeamColorChip } from '@/components/TeamColorChip';
 import { useTeamColorMap } from '@/hooks/useEvent';
 import type { Game } from '@/hooks/useEvent';
 
@@ -46,34 +46,32 @@ function EventLiveGamesCard({ games }: EventLiveGamesCardProps) {
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
+                  <TeamColorChip
+                    colors={teamColors.get(game.sideA.teamId ?? '')}
+                  />
                   <div className="truncate">
                     <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
                       Home
                     </span>
                     {sideLabel(game, 'sideA')}
                   </div>
-                  <TeamColorBar
-                    colors={teamColors.get(game.sideA.teamId ?? '')}
-                    className="mt-1 w-16"
-                  />
                 </div>
                 <span className="text-2xl font-bold tabular-nums">
                   {game.scoreA ?? '–'}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
+                  <TeamColorChip
+                    colors={teamColors.get(game.sideB.teamId ?? '')}
+                  />
                   <div className="truncate">
                     <span className="text-muted-foreground mr-2 text-xs font-medium uppercase">
                       Away
                     </span>
                     {sideLabel(game, 'sideB')}
                   </div>
-                  <TeamColorBar
-                    colors={teamColors.get(game.sideB.teamId ?? '')}
-                    className="mt-1 w-16"
-                  />
                 </div>
                 <span className="text-2xl font-bold tabular-nums">
                   {game.scoreB ?? '–'}
