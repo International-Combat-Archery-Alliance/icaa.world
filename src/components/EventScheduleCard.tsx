@@ -82,7 +82,7 @@ function EventScheduleCard({ eventId, eventStatus }: EventScheduleCardProps) {
           ) : null}
         </CardTitle>
       </CardHeader>
-      <CardContent className="max-h-[50vh] overflow-y-auto lg:max-h-none lg:overflow-y-visible">
+      <CardContent className="max-h-[50vh] overflow-y-auto overscroll-contain lg:max-h-[70vh]">
         {isLoading ? (
           <Skeleton className="h-32 w-full" />
         ) : isError ? (
