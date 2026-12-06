@@ -26,8 +26,30 @@ export function groupGamesByRound(games: Game[]): GameRoundGroup[] {
   return [...groups.values()];
 }
 
-export function roundLabel(group: GameRoundGroup): string {
-  return group.phase === 'PLAYOFF'
-    ? `Playoff · Round ${group.round}`
-    : `Round ${group.round}`;
+export function roundLabel(group: GameRoundGroup, allGames: Game[]): string {
+  if (group.phase !== 'PLAYOFF') {
+    return `Round ${group.round}`;
+  }
+  if (group.games.every(isThirdPlaceGame)) {
+    return '3rd place game';
+  }
+  const playoffRounds = [
+    ...new Set(
+      allGames
+        .filter((game) => game.phase === 'PLAYOFF' && !isThirdPlaceGame(game))
+        .map((game) => game.round),
+    ),
+  ].sort((a, b) => a - b);
+  const lastRound = playoffRounds[playoffRounds.length - 1] ?? group.round;
+  if (group.round === lastRound) {
+    return 'Final';
+  }
+  if (group.round === lastRound - 1) {
+    return 'Semifinals';
+  }
+  return `Round ${group.round}`;
+}
+
+function isThirdPlaceGame(game: Game): boolean {
+  return game.prevAOutcome === 'LOSER' && game.prevBOutcome === 'LOSER';
 }

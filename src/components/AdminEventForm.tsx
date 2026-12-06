@@ -308,6 +308,10 @@ export function AdminEventForm({
       rulesDocLink: values.eventRules,
       startTime: startTime,
       timeZone: eventTimeZone,
+      // Preserve metadata that this form does not edit. The PATCH body is a
+      // full replacement, so omitting these would reset them.
+      tiebreakers: editData?.tiebreakers,
+      playoffFieldSize: editData?.playoffFieldSize ?? null,
     } as Event;
 
     const mutateOptions = {

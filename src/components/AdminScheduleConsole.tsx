@@ -44,6 +44,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   useCreateGame,
   useDeleteGame,
+  useGeneratePlayoffs,
   useGenerateSchedule,
   useGetEventTeams,
   useGetEvent,
@@ -53,9 +54,10 @@ import {
   useUpdateEventDataAfterMutate,
   useUpdateGameSchedule,
   useUpdateGameScore,
+  useUpdateGameFormat,
 } from '@/hooks/useEvent';
 import type { Event, Game, Team } from '@/hooks/useEvent';
-import type { Tiebreaker } from '@/api/events';
+import type { MatchFormat, Tiebreaker } from '@/api/events';
 import {
   DEFAULT_TIEBREAKERS,
   resolveTiebreakers,
@@ -63,7 +65,12 @@ import {
   TIEBREAKER_OPTIONS,
 } from '@/lib/tiebreakers';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
-import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
+import {
+  groupGamesByRound,
+  roundLabel,
+  type GameRoundGroup,
+} from '@/lib/gameSchedule';
+import { summarizeMatchFormats } from '@/lib/matchFormat';
 
 interface AdminScheduleConsoleProps {
   eventId: string;
@@ -88,12 +95,186 @@ const RESULT_STATUS_LABELS: Record<(typeof RESULT_STATUSES)[number], string> = {
 };
 
 const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
+const RESOLVED_PLAYOFF_STATUSES = new Set([
+  'COMPLETED',
+  'FORFEIT',
+  'DOUBLE_FORFEIT',
+  'BYE',
+]);
 
 const EVENT_STATUS_LABELS: Record<string, string> = {
   OPENED: 'Opened',
   IN_PROGRESS: 'In progress',
   FINALIZED: 'Finalized',
 };
+
+// A sentinel select value: null teamId is how the API expresses a TBD bracket
+// slot, and Select cannot use an empty string for a meaningful option.
+const TBD_TEAM = '__tbd__';
+
+function errorText(error: unknown): string | null {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'string') {
+    return error;
+  }
+  if (error && typeof error === 'object') {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim() !== '') {
+      return message;
+    }
+  }
+  return null;
+}
+
+// The event PATCH body is the writable Event shape, not the full response:
+// readOnly fields such as version, signUpStats, and championTeamId must not be
+// sent back. Keeping this in one place prevents a partial body from clearing
+// newer metadata such as playoffFieldSize or tiebreakers.
+function eventWriteBody(event: Event): Event {
+  return {
+    name: event.name,
+    location: event.location,
+    timeZone: event.timeZone,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    registrationCloseTime: event.registrationCloseTime,
+    registrationOptions: event.registrationOptions,
+    allowedTeamSizeRange: event.allowedTeamSizeRange,
+    status: event.status,
+    tiebreakers: event.tiebreakers,
+    rulesDocLink: event.rulesDocLink,
+    imageName: event.imageName,
+    media: event.media,
+    playoffFieldSize: event.playoffFieldSize,
+  } as Event;
+}
+
+function parseMatchFormat(input: {
+  targetScore: string;
+  timeLimitMinutes: string;
+  notes: string;
+}): { value: MatchFormat | null; error: string | null } {
+  const scoreText = input.targetScore.trim();
+  const timeText = input.timeLimitMinutes.trim();
+  const notesText = input.notes.trim();
+
+  let targetScore: number | null = null;
+  if (scoreText !== '') {
+    const parsed = Number(scoreText);
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      return {
+        value: null,
+        error: 'Points to win must be a whole number of at least 1.',
+      };
+    }
+    targetScore = parsed;
+  }
+
+  let timeLimitSeconds: number | null = null;
+  if (timeText !== '') {
+    const parsed = Number(timeText);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return {
+        value: null,
+        error: 'Time limit must be a positive number of minutes.',
+      };
+    }
+    timeLimitSeconds = Math.round(parsed * 60);
+  }
+
+  if (notesText.length > 500) {
+    return {
+      value: null,
+      error: 'Match format notes must be 500 characters or fewer.',
+    };
+  }
+
+  if (targetScore === null && timeLimitSeconds === null && notesText === '') {
+    return { value: null, error: null };
+  }
+
+  return {
+    value: {
+      targetScore,
+      timeLimitSeconds,
+      notes: notesText === '' ? null : notesText,
+    },
+    error: null,
+  };
+}
+
+function MatchFormatFields({
+  idPrefix,
+  targetScore,
+  timeLimitMinutes,
+  notes,
+  onTargetScoreChange,
+  onTimeLimitChange,
+  onNotesChange,
+  title = 'Match format (optional)',
+  disabled = false,
+}: {
+  idPrefix: string;
+  targetScore: string;
+  timeLimitMinutes: string;
+  notes: string;
+  onTargetScoreChange: (value: string) => void;
+  onTimeLimitChange: (value: string) => void;
+  onNotesChange: (value: string) => void;
+  title?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">{title}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label
+          className="flex flex-col gap-1 text-sm"
+          htmlFor={`${idPrefix}-target-score`}
+        >
+          Points to win
+          <Input
+            id={`${idPrefix}-target-score`}
+            type="number"
+            min={1}
+            value={targetScore}
+            onChange={(event) => onTargetScoreChange(event.target.value)}
+            placeholder="e.g. 7"
+            disabled={disabled}
+          />
+        </label>
+        <label
+          className="flex flex-col gap-1 text-sm"
+          htmlFor={`${idPrefix}-time-limit`}
+        >
+          Time limit (minutes)
+          <Input
+            id={`${idPrefix}-time-limit`}
+            type="number"
+            min={1}
+            step="0.5"
+            value={timeLimitMinutes}
+            onChange={(event) => onTimeLimitChange(event.target.value)}
+            placeholder="e.g. 20"
+            disabled={disabled}
+          />
+        </label>
+      </div>
+      <Textarea
+        id={`${idPrefix}-format-notes`}
+        value={notes}
+        onChange={(event) => onNotesChange(event.target.value)}
+        placeholder="e.g. Higher score wins when time expires; tie goes to sudden death."
+        disabled={disabled}
+      />
+      <p className="text-muted-foreground text-xs">
+        Displayed with the game. Leave blank for no special match rules.
+      </p>
+    </div>
+  );
+}
 
 function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const invalidateSchedule = useInvalidateEventSchedule();
@@ -106,18 +287,28 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const updateEventCache = useUpdateEventDataAfterMutate();
   const { data: eventTeamsData } = useGetEventTeams(eventId);
   const generateMutation = useGenerateSchedule();
+  const generatePlayoffsMutation = useGeneratePlayoffs();
   const deleteMutation = useDeleteGame();
 
   const [format, setFormat] = useState<'ROUND_ROBIN' | 'SWISS'>('ROUND_ROBIN');
   const [mirror, setMirror] = useState(false);
   const [round, setRound] = useState('');
   const [replace, setReplace] = useState(false);
+  const [scheduleTargetScore, setScheduleTargetScore] = useState('');
+  const [scheduleTimeLimitMinutes, setScheduleTimeLimitMinutes] = useState('');
+  const [scheduleFormatNotes, setScheduleFormatNotes] = useState('');
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generatedCount, setGeneratedCount] = useState<number | null>(null);
+  const [numTeams, setNumTeams] = useState('');
+  const [savingFieldSize, setSavingFieldSize] = useState(false);
+  const [fieldSizeMessage, setFieldSizeMessage] = useState<string | null>(null);
+  const [playoffError, setPlayoffError] = useState<string | null>(null);
+  const [playoffCount, setPlayoffCount] = useState<number | null>(null);
   // undefined = closed, null = create, Game = edit
   const [editorGame, setEditorGame] = useState<Game | null | undefined>(
     undefined,
   );
+  const [formatRound, setFormatRound] = useState<GameRoundGroup | null>(null);
   const [deletingGame, setDeletingGame] = useState<Game | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
@@ -128,9 +319,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const teams: Team[] = eventTeamsData?.teams.map((item) => item.team) ?? [];
 
   const rounds = groupGamesByRound(gamesData?.games ?? []);
+  const playoffGames = (gamesData?.games ?? []).filter(
+    (game) => game.phase === 'PLAYOFF',
+  );
+  const hasPlayoffBracket = playoffGames.length > 0;
+  const hasPlayoffResult = playoffGames.some((game) =>
+    ['COMPLETED', 'FORFEIT', 'DOUBLE_FORFEIT', 'IN_PROGRESS'].includes(
+      game.status,
+    ),
+  );
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
   );
+  const unresolvedQualifying = qualifyingGames.filter(
+    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
+  ).length;
   const maxRound = qualifyingGames.reduce(
     (max, game) => Math.max(max, game.round),
     0,
@@ -150,10 +353,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const currentEvent = eventData?.event;
   const eventStatus = currentEvent?.status ?? 'OPENED';
   const isFinalized = eventStatus === 'FINALIZED';
+  const qualifyingLocked = isFinalized || hasPlayoffBracket;
+  const savedPlayoffFieldSize = currentEvent?.playoffFieldSize;
+
+  useEffect(() => {
+    setNumTeams(
+      savedPlayoffFieldSize != null ? String(savedPlayoffFieldSize) : '',
+    );
+  }, [savedPlayoffFieldSize]);
   const totalGames = gamesData?.games.length ?? 0;
-  const unresolvedGames = (gamesData?.games ?? []).filter(
-    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
-  ).length;
+  const unresolvedGames = (gamesData?.games ?? []).filter((game) => {
+    if (game.phase === 'PLAYOFF') {
+      return !RESOLVED_PLAYOFF_STATUSES.has(game.status);
+    }
+    return game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS';
+  }).length;
   const canFinalize =
     currentEvent !== undefined &&
     !isFinalized &&
@@ -183,19 +397,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       }
 
       const body = {
-        name: latestEvent.name,
-        location: latestEvent.location,
-        timeZone: latestEvent.timeZone,
-        startTime: latestEvent.startTime,
-        endTime: latestEvent.endTime,
-        registrationCloseTime: latestEvent.registrationCloseTime,
-        registrationOptions: latestEvent.registrationOptions,
-        allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+        ...eventWriteBody(latestEvent),
         status: 'FINALIZED',
-        tiebreakers: latestEvent.tiebreakers,
-        rulesDocLink: latestEvent.rulesDocLink,
-        imageName: latestEvent.imageName,
-        media: latestEvent.media,
       } as Event;
 
       const response = await updateEvent.mutateAsync({
@@ -225,11 +428,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const onGenerate = () => {
     setGenerateError(null);
     setGeneratedCount(null);
+    const matchFormat = parseMatchFormat({
+      targetScore: scheduleTargetScore,
+      timeLimitMinutes: scheduleTimeLimitMinutes,
+      notes: scheduleFormatNotes,
+    });
+    if (matchFormat.error !== null) {
+      setGenerateError(matchFormat.error);
+      return;
+    }
     generateMutation.mutate(
       {
         path: { eventId },
         body: {
           format,
+          matchFormat: matchFormat.value,
           mirror: format === 'ROUND_ROBIN' ? mirror : undefined,
           round: format === 'SWISS' && round !== '' ? Number(round) : undefined,
           replace: replace ? true : undefined,
@@ -242,9 +455,104 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         },
         onError: (error) => {
           setGenerateError(
-            error instanceof Error
-              ? error.message
-              : 'Generation refused. Check event state and replace flag.',
+            errorText(error) ??
+              'Generation refused. Check event state and replace flag.',
+          );
+        },
+      },
+    );
+  };
+
+  const savePlayoffFieldSize = async (size: number | null) => {
+    // PATCH is a full event replacement. Refresh first so this tab cannot
+    // overwrite edits made since the event loaded.
+    const latest = await refetchEvent();
+    const latestEvent = latest.data?.event;
+    if (!latestEvent) {
+      throw new Error('Could not refresh the event. Try again.');
+    }
+    const response = await updateEvent.mutateAsync({
+      body: { ...eventWriteBody(latestEvent), playoffFieldSize: size } as Event,
+      path: { id: latestEvent.id },
+    });
+    updateEventCache(response.event);
+    return response.event;
+  };
+
+  const onSavePlayoffFieldSize = async () => {
+    setPlayoffError(null);
+    setFieldSizeMessage(null);
+    const trimmed = numTeams.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+    if (
+      parsed !== null &&
+      (!Number.isInteger(parsed) || parsed < 3 || parsed > 16)
+    ) {
+      setPlayoffError(
+        'Playoff field size must be a whole number between 3 and 16, or blank for every eligible team.',
+      );
+      return;
+    }
+    setSavingFieldSize(true);
+    try {
+      await savePlayoffFieldSize(parsed);
+      setFieldSizeMessage(
+        parsed === null
+          ? 'Playoff field size cleared.'
+          : `Playoff field size saved: ${parsed} teams.`,
+      );
+    } catch (error) {
+      setPlayoffError(
+        errorText(error) ?? 'Could not save the playoff field size.',
+      );
+    } finally {
+      setSavingFieldSize(false);
+    }
+  };
+
+  const onGeneratePlayoffs = async () => {
+    setPlayoffError(null);
+    setPlayoffCount(null);
+    setFieldSizeMessage(null);
+    const trimmed = numTeams.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+    if (
+      parsed !== null &&
+      (!Number.isInteger(parsed) || parsed < 3 || parsed > 16)
+    ) {
+      setPlayoffError(
+        'Playoff field size must be a whole number between 3 and 16, or blank for every eligible team.',
+      );
+      return;
+    }
+
+    if (parsed !== (currentEvent?.playoffFieldSize ?? null)) {
+      setSavingFieldSize(true);
+      try {
+        await savePlayoffFieldSize(parsed);
+      } catch (error) {
+        setPlayoffError(
+          errorText(error) ?? 'Could not save the playoff field size.',
+        );
+        setSavingFieldSize(false);
+        return;
+      }
+      setSavingFieldSize(false);
+    }
+
+    generatePlayoffsMutation.mutate(
+      {
+        path: { eventId },
+        body: { type: 'SINGLE_ELIMINATION' },
+      },
+      {
+        onSuccess: (response) => {
+          setPlayoffCount(response.games?.length ?? 0);
+        },
+        onError: (error) => {
+          setPlayoffError(
+            errorText(error) ??
+              'Playoff generation refused. Check event state, qualifying results, and the field size.',
           );
         },
       },
@@ -262,9 +570,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           setDeletingGame(null);
         },
         onError: (error) => {
-          setDeleteError(
-            error instanceof Error ? error.message : 'Delete refused.',
-          );
+          setDeleteError(errorText(error) ?? 'Delete refused.');
         },
       },
     );
@@ -288,7 +594,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 onValueChange={(value) =>
                   setFormat(value as 'ROUND_ROBIN' | 'SWISS')
                 }
-                disabled={isFinalized}
+                disabled={qualifyingLocked}
               >
                 <SelectTrigger id="schedule-format">
                   <SelectValue />
@@ -305,7 +611,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   type="checkbox"
                   checked={mirror}
                   onChange={(event) => setMirror(event.target.checked)}
-                  disabled={isFinalized}
+                  disabled={qualifyingLocked}
                 />
                 Mirror (home/away reversed second leg)
               </label>
@@ -322,7 +628,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   value={round}
                   onChange={(event) => setRound(event.target.value)}
                   className="w-32"
-                  disabled={isFinalized}
+                  disabled={qualifyingLocked}
                 />
               </label>
             )}
@@ -331,11 +637,22 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 type="checkbox"
                 checked={replace}
                 onChange={(event) => setReplace(event.target.checked)}
-                disabled={isFinalized}
+                disabled={qualifyingLocked}
               />
               Replace unplayed games (keeps recorded results)
             </label>
           </div>
+          <MatchFormatFields
+            idPrefix="schedule-format"
+            title="Qualifying match format (optional)"
+            targetScore={scheduleTargetScore}
+            timeLimitMinutes={scheduleTimeLimitMinutes}
+            notes={scheduleFormatNotes}
+            onTargetScoreChange={setScheduleTargetScore}
+            onTimeLimitChange={setScheduleTimeLimitMinutes}
+            onNotesChange={setScheduleFormatNotes}
+            disabled={qualifyingLocked}
+          />
           {format === 'SWISS' ? (
             <div className="space-y-1 text-sm">
               <p className="text-muted-foreground">
@@ -356,7 +673,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <div className="flex items-center gap-4">
             <Button
               onClick={onGenerate}
-              disabled={isFinalized || generateMutation.isPending}
+              disabled={qualifyingLocked || generateMutation.isPending}
             >
               {generateMutation.isPending ? 'Generating…' : 'Generate'}
             </Button>
@@ -367,9 +684,106 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               <p className="text-destructive text-sm">{generateError}</p>
             ) : null}
           </div>
+          {hasPlayoffBracket ? (
+            <p className="text-sm text-amber-700">
+              Qualifying is locked after the playoff bracket is generated.
+            </p>
+          ) : null}
         </CardContent>
       </Card>
-      <TiebreakerEditor eventId={eventId} />
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Playoffs</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-muted-foreground text-sm">
+            Generate a single-elimination bracket from the current qualified
+            standings. Registration must be closed, the event in progress, and
+            no playoff result recorded.
+          </p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <label
+              className="flex flex-col gap-1 text-sm"
+              htmlFor="playoff-field-size"
+            >
+              Playoff field size
+              <Input
+                id="playoff-field-size"
+                type="number"
+                min={3}
+                max={16}
+                placeholder="All eligible"
+                value={numTeams}
+                onChange={(event) => {
+                  setNumTeams(event.target.value);
+                  setPlayoffError(null);
+                  setPlayoffCount(null);
+                  setFieldSizeMessage(null);
+                }}
+                className="w-40"
+                disabled={qualifyingLocked}
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onSavePlayoffFieldSize}
+              disabled={qualifyingLocked || savingFieldSize}
+            >
+              {savingFieldSize ? 'Saving…' : 'Save field size'}
+            </Button>
+            <Button
+              onClick={onGeneratePlayoffs}
+              disabled={
+                isFinalized ||
+                hasPlayoffResult ||
+                savingFieldSize ||
+                generatePlayoffsMutation.isPending
+              }
+            >
+              {generatePlayoffsMutation.isPending
+                ? 'Generating…'
+                : 'Generate playoff bracket'}
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            {numTeams.trim() === ''
+              ? 'Leave blank to include every eligible team.'
+              : `Top ${numTeams} teams qualify.`}{' '}
+            The public projected bracket uses this setting.
+          </p>
+          <p className="text-muted-foreground text-sm">
+            Match formats are set per round after the bracket is generated.
+          </p>
+          {hasPlayoffBracket ? (
+            <p className="text-sm text-amber-700">
+              {hasPlayoffResult
+                ? 'The bracket has results; generation is locked.'
+                : 'Regenerating replaces the unplayed bracket. The qualifying field is locked.'}
+            </p>
+          ) : null}
+          {fieldSizeMessage !== null ? (
+            <p className="text-sm text-green-700">{fieldSizeMessage}</p>
+          ) : null}
+          {unresolvedQualifying > 0 ? (
+            <p className="text-sm text-amber-700">
+              {unresolvedQualifying} qualifying game
+              {unresolvedQualifying === 1 ? '' : 's'} still scheduled or live.
+              Seeds come from the current standings, so resolve them first for a
+              final field.
+            </p>
+          ) : null}
+          {playoffCount !== null ? (
+            <p className="text-sm text-green-700">
+              Generated {playoffCount} playoff games.
+            </p>
+          ) : null}
+          {playoffError !== null ? (
+            <p className="text-destructive text-sm">{playoffError}</p>
+          ) : null}
+        </CardContent>
+      </Card>
+      <TiebreakerEditor eventId={eventId} locked={qualifyingLocked} />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-primary">Games &amp; scores</CardTitle>
@@ -378,7 +792,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             size="sm"
             variant="outline"
             onClick={() => setEditorGame(null)}
-            disabled={isFinalized}
+            disabled={qualifyingLocked}
           >
             <Plus />
             Add game
@@ -404,31 +818,66 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rounds.map((group) => (
-                  <Fragment key={group.key}>
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableCell
-                        colSpan={8}
-                        className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
-                      >
-                        {roundLabel(group)}
-                      </TableCell>
-                    </TableRow>
-                    {group.games.map((game) => (
-                      <ScoreRow
-                        key={game.gameNo}
-                        eventId={eventId}
-                        game={game}
-                        locked={isFinalized}
-                        onEdit={() => setEditorGame(game)}
-                        onDelete={() => {
-                          setDeleteError(null);
-                          setDeletingGame(game);
-                        }}
-                      />
-                    ))}
-                  </Fragment>
-                ))}
+                {rounds.map((group) => {
+                  const formatSummary = summarizeMatchFormats(group.games);
+                  return (
+                    <Fragment key={group.key}>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableCell
+                          colSpan={8}
+                          className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="flex items-center gap-2">
+                              {group.phase === 'PLAYOFF' ? (
+                                <Badge
+                                  variant="secondary"
+                                  className="normal-case"
+                                >
+                                  Playoffs
+                                </Badge>
+                              ) : null}
+                              <span>
+                                {roundLabel(group, gamesData?.games ?? [])}
+                                {formatSummary ? ` · ${formatSummary}` : ''}
+                              </span>
+                            </span>
+                            {group.games.some(
+                              (game) => game.status !== 'BYE',
+                            ) ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="normal-case"
+                                disabled={isFinalized}
+                                onClick={() => setFormatRound(group)}
+                              >
+                                Set format
+                              </Button>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                      {group.games.map((game) => (
+                        <ScoreRow
+                          key={game.gameNo}
+                          eventId={eventId}
+                          game={game}
+                          locked={
+                            isFinalized ||
+                            (hasPlayoffBracket && game.phase === 'QUALIFYING')
+                          }
+                          onEdit={() => setEditorGame(game)}
+                          onDelete={() => {
+                            setDeleteError(null);
+                            setDeletingGame(game);
+                          }}
+                        />
+                      ))}
+                    </Fragment>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
@@ -514,6 +963,21 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         onSaved={() => invalidateSchedule(eventId)}
       />
 
+      <RoundFormatDialog
+        eventId={eventId}
+        group={formatRound}
+        allGames={gamesData?.games ?? []}
+        open={formatRound !== null}
+        onOpenChange={(open) => {
+          if (!open) setFormatRound(null);
+        }}
+        onSaved={() => {
+          invalidateSchedule(eventId);
+          setFormatRound(null);
+        }}
+        onRefresh={() => invalidateSchedule(eventId)}
+      />
+
       <AlertDialog
         open={deletingGame !== null}
         onOpenChange={(open) => {
@@ -535,8 +999,9 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                     'sideB',
                   )}, round ${deletingGame.round}. `
                 : ''}
-              Only unplayed games can be deleted. Recorded results are never
-              removed.
+              Only unplayed qualifying games can be deleted. Playoff games are
+              fixed by the bracket and cannot be removed. Recorded results are
+              never removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError !== null ? (
@@ -596,10 +1061,161 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   );
 }
 
-function TiebreakerEditor({ eventId }: { eventId: string }) {
+function RoundFormatDialog({
+  eventId,
+  group,
+  allGames,
+  open,
+  onOpenChange,
+  onSaved,
+  onRefresh,
+}: {
+  eventId: string;
+  group: GameRoundGroup | null;
+  allGames: Game[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+  onRefresh: () => void;
+}) {
+  const updateFormat = useUpdateGameFormat();
+  const [targetScore, setTargetScore] = useState('');
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState('');
+  const [formatNotes, setFormatNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [mixed, setMixed] = useState(false);
+
+  useEffect(() => {
+    if (!open || !group) return;
+    const formats = group.games
+      .filter((game) => game.status !== 'BYE')
+      .map((game) => game.matchFormat ?? null);
+    const first = formats[0] ?? null;
+    const uniform = formats.every(
+      (format) => JSON.stringify(format) === JSON.stringify(first),
+    );
+    setMixed(!uniform);
+    setTargetScore(
+      uniform && first?.targetScore != null ? String(first.targetScore) : '',
+    );
+    setTimeLimitMinutes(
+      uniform && first?.timeLimitSeconds != null
+        ? String(first.timeLimitSeconds / 60)
+        : '',
+    );
+    setFormatNotes(uniform ? (first?.notes ?? '') : '');
+    setError(null);
+  }, [open, group]);
+
+  const games = group?.games.filter((game) => game.status !== 'BYE') ?? [];
+  const label = group
+    ? `${group.phase === 'PLAYOFF' ? 'Playoffs · ' : ''}${roundLabel(group, allGames)}`
+    : 'Round';
+
+  const onSave = async () => {
+    if (!group) return;
+    const parsed = parseMatchFormat({
+      targetScore,
+      timeLimitMinutes,
+      notes: formatNotes,
+    });
+    if (parsed.error !== null) {
+      setError(parsed.error);
+      return;
+    }
+    if (games.length === 0) {
+      setError('This round has no games to update.');
+      return;
+    }
+
+    setPending(true);
+    setError(null);
+    const results = await Promise.allSettled(
+      games.map((game) =>
+        updateFormat.mutateAsync({
+          path: { eventId, gameNo: game.gameNo },
+          body: { matchFormat: parsed.value, version: game.version },
+        }),
+      ),
+    );
+    setPending(false);
+    const failed = results.filter(
+      (result) => result.status === 'rejected',
+    ).length;
+    if (failed > 0) {
+      setError(
+        `${failed} of ${games.length} games could not be updated. The round may have changed; refresh and try again.`,
+      );
+      onRefresh();
+      return;
+    }
+    onOpenChange(false);
+    onSaved();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Match format — {label}</DialogTitle>
+          <DialogDescription>
+            Applies to {games.length} game{games.length === 1 ? '' : 's'} in
+            this round. You can still override an individual game later.
+          </DialogDescription>
+        </DialogHeader>
+
+        {mixed ? (
+          <p className="text-sm text-amber-700">
+            This round currently has different formats. Saving will replace all
+            of them with the format below.
+          </p>
+        ) : null}
+
+        <MatchFormatFields
+          idPrefix="round-format"
+          targetScore={targetScore}
+          timeLimitMinutes={timeLimitMinutes}
+          notes={formatNotes}
+          onTargetScoreChange={setTargetScore}
+          onTimeLimitChange={setTimeLimitMinutes}
+          onNotesChange={setFormatNotes}
+          disabled={pending}
+        />
+
+        {error !== null ? (
+          <p className="text-destructive text-sm">{error}</p>
+        ) : null}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={pending}
+          >
+            Cancel
+          </Button>
+          <Button type="button" onClick={onSave} disabled={pending}>
+            {pending ? 'Saving…' : `Set format for ${games.length} games`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TiebreakerEditor({
+  eventId,
+  locked = false,
+}: {
+  eventId: string;
+  locked?: boolean;
+}) {
   const { data, isLoading, isError, refetch } = useGetEvent(eventId);
   const updateEvent = useUpdateEvent();
   const updateEventCache = useUpdateEventDataAfterMutate();
+  const invalidateSchedule = useInvalidateEventSchedule();
   const [order, setOrder] = useState<Tiebreaker[]>(DEFAULT_TIEBREAKERS);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -647,19 +1263,8 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
     }
 
     const body = {
-      name: latestEvent.name,
-      location: latestEvent.location,
-      timeZone: latestEvent.timeZone,
-      startTime: latestEvent.startTime,
-      endTime: latestEvent.endTime,
-      registrationCloseTime: latestEvent.registrationCloseTime,
-      registrationOptions: latestEvent.registrationOptions,
-      allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
-      status: latestEvent.status,
+      ...eventWriteBody(latestEvent),
       tiebreakers: order,
-      rulesDocLink: latestEvent.rulesDocLink,
-      imageName: latestEvent.imageName,
-      media: latestEvent.media,
     } as Event;
 
     updateEvent.mutate(
@@ -667,13 +1272,14 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
       {
         onSuccess: () => {
           updateEventCache({ ...latestEvent, tiebreakers: order });
+          // Playoff placement derives its qualifying ranks from the tiebreak
+          // order, so refresh the standings and bracket alongside the event.
+          invalidateSchedule(latestEvent.id);
           setMessage('Tiebreaker order saved.');
         },
         onError: (mutationError: unknown) => {
           setError(
-            mutationError instanceof Error
-              ? mutationError.message
-              : 'Could not save the tiebreaker order.',
+            errorText(mutationError) ?? 'Could not save the tiebreaker order.',
           );
         },
       },
@@ -698,6 +1304,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
               </Label>
               <Select
                 value={tiebreaker}
+                disabled={locked}
                 onValueChange={(value) => {
                   setOrder((current) => {
                     const next = [...current];
@@ -731,7 +1338,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
             type="button"
             size="sm"
             onClick={onSave}
-            disabled={updateEvent.isPending}
+            disabled={locked || updateEvent.isPending}
           >
             {updateEvent.isPending ? 'Saving…' : 'Save tiebreakers'}
           </Button>
@@ -739,6 +1346,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
             type="button"
             size="sm"
             variant="outline"
+            disabled={locked}
             onClick={() => {
               setOrder([...DEFAULT_TIEBREAKERS]);
               setMessage(null);
@@ -820,22 +1428,24 @@ function ScoreRow({
       <TableRow>
         <TableCell className="text-center">{game.gameNo}</TableCell>
         <TableCell>{teamShort(game, 'sideA')}</TableCell>
-        <TableCell>BYE</TableCell>
+        <TableCell>{teamShort(game, 'sideB')}</TableCell>
         <TableCell>BYE</TableCell>
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
         <TableCell>–</TableCell>
         <TableCell>
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            title="Delete bye"
-            onClick={onDelete}
-            disabled={locked}
-          >
-            <Trash2 />
-          </Button>
+          {game.phase === 'PLAYOFF' ? null : (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Delete bye"
+              onClick={onDelete}
+              disabled={locked}
+            >
+              <Trash2 />
+            </Button>
+          )}
         </TableCell>
       </TableRow>
     );
@@ -884,9 +1494,8 @@ function ScoreRow({
         onError: (error) => {
           invalidateSchedule(eventId);
           setSaveError(
-            error instanceof Error
-              ? error.message
-              : 'Save refused — check values or refetch for the latest version.',
+            errorText(error) ??
+              'Save refused — check values or refetch for the latest version.',
           );
         },
       },
@@ -993,16 +1602,18 @@ function ScoreRow({
             >
               <Pencil />
             </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              title="Delete game"
-              onClick={onDelete}
-              disabled={locked || !DELETABLE_STATUSES.has(game.status)}
-            >
-              <Trash2 />
-            </Button>
+            {game.phase === 'PLAYOFF' ? null : (
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                title="Delete game"
+                onClick={onDelete}
+                disabled={locked || !DELETABLE_STATUSES.has(game.status)}
+              >
+                <Trash2 />
+              </Button>
+            )}
           </div>
           {saveError !== null ? (
             <p className="text-destructive text-xs">{saveError}</p>
@@ -1042,20 +1653,33 @@ function GameEditorDialog({
   const [sideB, setSideB] = useState('');
   const [startTime, setStartTime] = useState('');
   const [notes, setNotes] = useState('');
+  const [targetScore, setTargetScore] = useState('');
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState('');
+  const [formatNotes, setFormatNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    const playoff = game?.phase === 'PLAYOFF';
     setRound(String(game?.round ?? defaultRound));
     setSeq(String(game?.seq ?? defaultSeq));
-    setSideA(game?.sideA.teamId ?? '');
-    setSideB(game?.sideB.teamId ?? '');
+    setSideA(game?.sideA.teamId ?? (playoff ? TBD_TEAM : ''));
+    setSideB(game?.sideB.teamId ?? (playoff ? TBD_TEAM : ''));
     setStartTime(toDateTimeLocal(game?.startTime, eventTimeZone));
     setNotes(game?.notes ?? '');
+    setTargetScore(game?.matchFormat?.targetScore?.toString() ?? '');
+    setTimeLimitMinutes(
+      game?.matchFormat?.timeLimitSeconds != null
+        ? String(game.matchFormat.timeLimitSeconds / 60)
+        : '',
+    );
+    setFormatNotes(game?.matchFormat?.notes ?? '');
     setError(null);
   }, [open, game, eventTimeZone, defaultRound, defaultSeq]);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const allowTbd = game?.phase === 'PLAYOFF';
+  const bracketLocked = game?.phase === 'PLAYOFF';
 
   const onSave = () => {
     setError(null);
@@ -1072,33 +1696,42 @@ function GameEditorDialog({
       setError('Round and position must be whole numbers between 1 and 99.');
       return;
     }
-    if (!sideA || !sideB) {
+    if (!allowTbd && (!sideA || !sideB)) {
       setError('Pick a home team and an away team.');
       return;
     }
-    if (sideA === sideB) {
+    if (sideA !== TBD_TEAM && sideA === sideB) {
       setError('Home and away must be different teams.');
       return;
     }
 
+    const matchFormat = parseMatchFormat({
+      targetScore,
+      timeLimitMinutes,
+      notes: formatNotes,
+    });
+    if (matchFormat.error !== null) {
+      setError(matchFormat.error);
+      return;
+    }
+
     const schedule = {
-      round: roundNumber,
-      seq: seqNumber,
-      sideA: { teamId: sideA },
-      sideB: { teamId: sideB },
+      // Playoff round/position are fixed by the bracket; send the stored
+      // values so an unchanged save never trips the backend's edit guard.
+      round: bracketLocked && game ? game.round : roundNumber,
+      seq: bracketLocked && game ? game.seq : seqNumber,
+      sideA: { teamId: sideA === TBD_TEAM ? null : sideA },
+      sideB: { teamId: sideB === TBD_TEAM ? null : sideB },
       startTime: fromDateTimeLocal(startTime, eventTimeZone),
       notes: notes.trim() === '' ? null : notes.trim(),
+      matchFormat: matchFormat.value,
     };
     const onSuccess = () => {
       onOpenChange(false);
       onSaved();
     };
     const onError = (mutationError: unknown) => {
-      setError(
-        mutationError instanceof Error
-          ? mutationError.message
-          : 'Save refused.',
-      );
+      setError(errorText(mutationError) ?? 'Save refused.');
     };
 
     if (game) {
@@ -1127,6 +1760,12 @@ function GameEditorDialog({
           <DialogDescription>
             Home is side A and Away is side B. Schedule edits are only allowed
             while the game is SCHEDULED.
+            {bracketLocked
+              ? ' Round and position are fixed by the bracket.'
+              : ''}
+            {allowTbd
+              ? ' Playoff slots may be left TBD so a feeder result or an admin can fill them.'
+              : ''}
           </DialogDescription>
         </DialogHeader>
 
@@ -1140,7 +1779,13 @@ function GameEditorDialog({
               max={99}
               value={round}
               onChange={(event) => setRound(event.target.value)}
+              disabled={bracketLocked}
             />
+            {bracketLocked ? (
+              <p className="text-muted-foreground text-xs">
+                Fixed by the bracket
+              </p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="game-seq">Position in round</Label>
@@ -1151,7 +1796,13 @@ function GameEditorDialog({
               max={99}
               value={seq}
               onChange={(event) => setSeq(event.target.value)}
+              disabled={bracketLocked}
             />
+            {bracketLocked ? (
+              <p className="text-muted-foreground text-xs">
+                Fixed by the bracket
+              </p>
+            ) : null}
           </div>
           <div className="space-y-2">
             <Label htmlFor="game-home">Home team</Label>
@@ -1160,6 +1811,9 @@ function GameEditorDialog({
                 <SelectValue placeholder="Select home team" />
               </SelectTrigger>
               <SelectContent>
+                {allowTbd ? (
+                  <SelectItem value={TBD_TEAM}>TBD</SelectItem>
+                ) : null}
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">
@@ -1182,6 +1836,9 @@ function GameEditorDialog({
                 <SelectValue placeholder="Select away team" />
               </SelectTrigger>
               <SelectContent>
+                {allowTbd ? (
+                  <SelectItem value={TBD_TEAM}>TBD</SelectItem>
+                ) : null}
                 {teams.map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     <span className="inline-flex items-center gap-2">
@@ -1213,6 +1870,17 @@ function GameEditorDialog({
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Field, court, or scheduling notes"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <MatchFormatFields
+              idPrefix="game-format"
+              targetScore={targetScore}
+              timeLimitMinutes={timeLimitMinutes}
+              notes={formatNotes}
+              onTargetScoreChange={setTargetScore}
+              onTimeLimitChange={setTimeLimitMinutes}
+              onNotesChange={setFormatNotes}
             />
           </div>
         </div>

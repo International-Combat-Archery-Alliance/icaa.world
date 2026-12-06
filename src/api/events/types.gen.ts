@@ -24,12 +24,20 @@ export type Event = {
      * Ordered tiebreak keys for standings and Swiss pairing (D34). Omitted or empty means the default NET, WINS, PF, NAME.
      */
     tiebreakers?: Array<Tiebreaker>;
+    /**
+     * Number of teams that qualify for the single-elimination playoff bracket. Null means unset; public projections are hidden until it is set.
+     */
+    playoffFieldSize?: number | null;
     rulesDocLink?: string;
     /**
      * A file name that exists in the UI assets to use as the logo.
      */
     imageName?: string;
     media?: Array<EventMediaItem>;
+    /**
+     * The playoff bracket's champion, if the final has been decided. Server-set; a PATCH cannot change it.
+     */
+    readonly championTeamId?: string | null;
 };
 
 export type EventMediaType = 'asset_folder' | 'asset_file' | 'video' | 'external_link';
@@ -141,12 +149,48 @@ export type GamePhase = 'QUALIFYING' | 'PLAYOFF';
 
 export type GameStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'FORFEIT' | 'DOUBLE_FORFEIT' | 'CANCELLED' | 'BYE';
 
+/**
+ * Which outcome of a feeder game fills a consumer slot (RFC-0003 §5). Omitted means WINNER.
+ */
+export type GameFeedOutcome = 'WINNER' | 'LOSER';
+
+/**
+ * Playoff bracket format. Only SINGLE_ELIMINATION is supported in v1.
+ */
+export type PlayoffType = 'SINGLE_ELIMINATION' | 'DOUBLE_ELIMINATION';
+
 export type GameFormat = 'ROUND_ROBIN' | 'SWISS';
+
+/**
+ * Optional display-oriented match rules for a single game. The server stores and returns them but does not enforce them yet. Use notes for rules that do not fit the structured fields.
+ */
+export type MatchFormat = {
+    /**
+     * Points needed to win, if the match has a score target.
+     */
+    targetScore?: number | null;
+    /**
+     * Maximum match duration in seconds, if the match is time-capped.
+     */
+    timeLimitSeconds?: number | null;
+    /**
+     * Free-text clarification, such as how a time-limit tie is resolved.
+     */
+    notes?: string | null;
+};
 
 export type GameSide = {
     teamId?: string | null;
     teamName?: string | null;
     isBye?: boolean;
+    /**
+     * The team's original playoff seed, carried through advancement.
+     */
+    readonly seed?: number | null;
+    /**
+     * The feeder game that auto-filled this side, if any.
+     */
+    readonly advancedFromGameId?: string | null;
 };
 
 export type GameSideInput = {
@@ -168,13 +212,44 @@ export type Game = {
     scoreA?: number | null;
     scoreB?: number | null;
     forfeitSide?: 'A' | 'B';
+    /**
+     * The game this game's winner feeds, if any.
+     */
+    readonly nextGameId?: string | null;
+    readonly nextGameSlot?: 'A' | 'B';
+    /**
+     * The game this game's loser feeds (third-place game), if any.
+     */
+    readonly loserNextGameId?: string | null;
+    readonly loserNextGameSlot?: 'A' | 'B';
+    /**
+     * The game feeding side A, if any.
+     */
+    readonly prevAId?: string | null;
+    /**
+     * The game feeding side B, if any.
+     */
+    readonly prevBId?: string | null;
+    /**
+     * Which outcome of prevAId fills side A; omitted means WINNER.
+     */
+    prevAOutcome?: GameFeedOutcome | null;
+    /**
+     * Which outcome of prevBId fills side B; omitted means WINNER.
+     */
+    prevBOutcome?: GameFeedOutcome | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
     startTime?: string | null;
     readonly version: number;
 };
 
 export type GenerateRequest = {
     format: GameFormat;
+    /**
+     * Optional match rules applied to every generated game.
+     */
+    matchFormat?: MatchFormat | null;
     /**
      * Double round robin with swapped sides (ROUND_ROBIN only).
      */
@@ -196,6 +271,7 @@ export type GameScheduleRequest = {
     sideB: GameSideInput;
     startTime?: string | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
     /**
      * Expected game version for optimistic concurrency.
      */
@@ -209,6 +285,7 @@ export type CreateGameRequest = {
     sideB: GameSideInput;
     startTime?: string | null;
     notes?: string | null;
+    matchFormat?: MatchFormat | null;
 };
 
 export type GameResultRequest = {
@@ -220,6 +297,48 @@ export type GameResultRequest = {
      * Expected game version for optimistic concurrency.
      */
     version: number;
+};
+
+export type GameFormatRequest = {
+    matchFormat?: MatchFormat | null;
+    /**
+     * Expected game version for optimistic concurrency.
+     */
+    version: number;
+};
+
+export type PlayoffGenerateRequest = {
+    type: PlayoffType;
+    /**
+     * Number of qualified teams to seed, between 3 and 16. Defaults to every non-DNS team, but a field larger than 16 requires an explicit value. Must not exceed the available qualified field.
+     */
+    numTeams?: number;
+    /**
+     * Optional match rules applied to every generated playoff game.
+     */
+    matchFormat?: MatchFormat | null;
+};
+
+export type PlayoffPlacement = {
+    teamId: string;
+    placement: number;
+    /**
+     * Joined display name; absent when the team cannot be read.
+     */
+    teamName?: string;
+    /**
+     * The team's qualifying rank; 0 means unranked.
+     */
+    qualifyingRank?: number;
+};
+
+export type Bracket = {
+    games: Array<Game>;
+    /**
+     * The resolved final's winner, if the bracket has been decided.
+     */
+    readonly championTeamId?: string | null;
+    placement: Array<PlayoffPlacement>;
 };
 
 export type Standing = {
@@ -1077,6 +1196,172 @@ export type PutEventsV1EventIdGamesGameNoResultResponses = {
 };
 
 export type PutEventsV1EventIdGamesGameNoResultResponse = PutEventsV1EventIdGamesGameNoResultResponses[keyof PutEventsV1EventIdGamesGameNoResultResponses];
+
+export type PutEventsV1EventIdGamesGameNoFormatData = {
+    /**
+     * The new match format and the expected game version
+     */
+    body: GameFormatRequest;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+        /**
+         * Per-event game number
+         */
+        gameNo: number;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/games/{gameNo}/format';
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatErrors = {
+    /**
+     * Bad request.
+     */
+    400: Error;
+    /**
+     * Event or game not found.
+     */
+    404: Error;
+    /**
+     * Event FINALIZED or version conflict.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatError = PutEventsV1EventIdGamesGameNoFormatErrors[keyof PutEventsV1EventIdGamesGameNoFormatErrors];
+
+export type PutEventsV1EventIdGamesGameNoFormatResponses = {
+    /**
+     * The updated game.
+     */
+    200: {
+        game: Game;
+    };
+};
+
+export type PutEventsV1EventIdGamesGameNoFormatResponse = PutEventsV1EventIdGamesGameNoFormatResponses[keyof PutEventsV1EventIdGamesGameNoFormatResponses];
+
+export type PostEventsV1EventIdPlayoffsGenerateData = {
+    /**
+     * Playoff generation request
+     */
+    body: PlayoffGenerateRequest;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/playoffs/generate';
+};
+
+export type PostEventsV1EventIdPlayoffsGenerateErrors = {
+    /**
+     * Bad request.
+     */
+    400: Error;
+    /**
+     * Event not found.
+     */
+    404: Error;
+    /**
+     * Generation refused by event, field, or bracket state.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PostEventsV1EventIdPlayoffsGenerateError = PostEventsV1EventIdPlayoffsGenerateErrors[keyof PostEventsV1EventIdPlayoffsGenerateErrors];
+
+export type PostEventsV1EventIdPlayoffsGenerateResponses = {
+    /**
+     * The generated bracket in schedule order.
+     */
+    200: {
+        games: Array<Game>;
+    };
+};
+
+export type PostEventsV1EventIdPlayoffsGenerateResponse = PostEventsV1EventIdPlayoffsGenerateResponses[keyof PostEventsV1EventIdPlayoffsGenerateResponses];
+
+export type GetEventsV1EventIdBracketData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/bracket';
+};
+
+export type GetEventsV1EventIdBracketErrors = {
+    /**
+     * Event not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1EventIdBracketError = GetEventsV1EventIdBracketErrors[keyof GetEventsV1EventIdBracketErrors];
+
+export type GetEventsV1EventIdBracketResponses = {
+    /**
+     * The bracket.
+     */
+    200: Bracket;
+};
+
+export type GetEventsV1EventIdBracketResponse = GetEventsV1EventIdBracketResponses[keyof GetEventsV1EventIdBracketResponses];
+
+export type GetEventsV1EventIdBracketProjectionData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the event
+         */
+        eventId: string;
+    };
+    query?: never;
+    url: '/events/v1/{eventId}/bracket/projection';
+};
+
+export type GetEventsV1EventIdBracketProjectionErrors = {
+    /**
+     * Event not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1EventIdBracketProjectionError = GetEventsV1EventIdBracketProjectionErrors[keyof GetEventsV1EventIdBracketProjectionErrors];
+
+export type GetEventsV1EventIdBracketProjectionResponses = {
+    /**
+     * The projected bracket. Games are empty when the event has no playoff field size or not enough teams have qualifying results.
+     */
+    200: Bracket;
+};
+
+export type GetEventsV1EventIdBracketProjectionResponse = GetEventsV1EventIdBracketProjectionResponses[keyof GetEventsV1EventIdBracketProjectionResponses];
 
 export type GetEventsV1EventIdStandingsData = {
     body?: never;

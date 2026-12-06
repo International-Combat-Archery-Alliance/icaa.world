@@ -1,11 +1,6 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-interface UseQueryParamStateOptions {
-  /** Replace the current history entry instead of pushing a new one. */
-  replace?: boolean;
-}
-
 type SetQueryParamValue<T extends string> = (
   value: T | null | undefined,
 ) => void;
@@ -23,7 +18,6 @@ type SetQueryParamValue<T extends string> = (
 export function useQueryParamState<T extends string = string>(
   key: string,
   defaultValue?: T,
-  { replace = true }: UseQueryParamStateOptions = {},
 ): readonly [T | undefined, SetQueryParamValue<T>] {
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -59,7 +53,7 @@ export function useQueryParamState<T extends string = string>(
           search: search === '' ? '' : `?${search}`,
           hash: location.hash,
         },
-        { replace },
+        { replace: true },
       );
     },
     [
@@ -68,7 +62,6 @@ export function useQueryParamState<T extends string = string>(
       location.hash,
       location.pathname,
       navigate,
-      replace,
       searchParams,
     ],
   );
