@@ -23,9 +23,3 @@ export function resolveTiebreakers(
 ): Tiebreaker[] {
   return order && order.length > 0 ? order : DEFAULT_TIEBREAKERS;
 }
-
-export function formatTiebreakers(order: Tiebreaker[] | undefined): string {
-  return resolveTiebreakers(order)
-    .map((tiebreaker) => TIEBREAKER_LABELS[tiebreaker])
-    .join(' → ');
-}

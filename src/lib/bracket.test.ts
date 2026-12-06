@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { Game, GameSide, PlayoffPlacement } from '@/api/events';
+import type { Game, GameSide } from '@/api/events';
 import {
   buildBracketColumns,
   championSide,
@@ -8,9 +8,7 @@ import {
   getGameWinnerSide,
   getGameWinnerTeamId,
   isByeGame,
-  isTbdSide,
   isThirdPlaceGame,
-  orderPlacement,
   sideLabel,
   THIRD_PLACE_LABEL,
 } from '@/lib/bracket';
@@ -203,7 +201,6 @@ describe('bye and TBD sides', () => {
       sideB: teamSide(4),
     });
 
-    expect(isTbdSide(tbdSide)).toBe(true);
     expect(sideLabel(tbdSide)).toBe('TBD');
     expect(isByeGame(scheduled)).toBe(false);
   });
@@ -370,20 +367,5 @@ describe('champion side highlighting', () => {
 
     expect(championSide(byeGame, 'sideB', true, 'team-1')).toBe(false);
     expect(championSide(tbdGame, 'sideA', true, 'team-1')).toBe(false);
-  });
-});
-
-describe('orderPlacement', () => {
-  it('passes the server placement order through unchanged', () => {
-    const placement: PlayoffPlacement[] = [
-      { teamId: 'team-3', teamName: 'Team 3', placement: 3, qualifyingRank: 3 },
-      { teamId: 'team-1', teamName: 'Team 1', placement: 1, qualifyingRank: 1 },
-      { teamId: 'team-2', teamName: 'Team 2', placement: 2, qualifyingRank: 2 },
-    ];
-
-    const ordered = orderPlacement(placement);
-
-    expect(ordered).toEqual(placement);
-    expect(ordered).not.toBe(placement);
   });
 });

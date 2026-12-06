@@ -548,7 +548,6 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       {
         onSuccess: (response) => {
           setPlayoffCount(response.games?.length ?? 0);
-          invalidateSchedule(eventId);
         },
         onError: (error) => {
           setPlayoffError(

@@ -24,7 +24,6 @@ import {
   getFinalGame,
   getGameWinnerSide,
   isByeGame,
-  orderPlacement,
   sideLabel,
 } from '@/lib/bracket';
 import { cn } from '@/lib/utils';
@@ -164,7 +163,7 @@ function PlacementList({
     <div className="mt-5 border-t pt-4">
       <p className="mb-2 text-sm font-medium">Final placement</p>
       <ul className="gap-x-8 text-sm sm:columns-2">
-        {orderPlacement(placement).map((row) => (
+        {placement.map((row) => (
           <li
             key={row.teamId}
             className="flex break-inside-avoid items-baseline justify-between gap-3 py-0.5"
