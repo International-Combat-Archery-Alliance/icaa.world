@@ -1,4 +1,4 @@
-import type { Game, GameSide, PlayoffPlacement } from '@/api/events';
+import type { Game, GameSide } from '@/api/events';
 
 export interface BracketColumn {
   key: string;
@@ -33,10 +33,6 @@ export function isByeGame(game: Game): boolean {
     game.sideA.isBye === true ||
     game.sideB.isBye === true
   );
-}
-
-export function isTbdSide(side: GameSide): boolean {
-  return !side.isBye && side.teamId == null;
 }
 
 export function sideLabel(side: GameSide): string {
@@ -213,14 +209,4 @@ export function getBracketChampion(
   }
 
   return { teamId, teamName: teamId };
-}
-
-/**
- * Placement already arrives sorted by the server. Keep that order rather than
- * re-sorting in the browser so ties and shared placements stay intact.
- */
-export function orderPlacement(
-  placement: PlayoffPlacement[],
-): PlayoffPlacement[] {
-  return [...placement];
 }
