@@ -319,6 +319,15 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const teams: Team[] = eventTeamsData?.teams.map((item) => item.team) ?? [];
 
   const rounds = groupGamesByRound(gamesData?.games ?? []);
+  const playoffGames = (gamesData?.games ?? []).filter(
+    (game) => game.phase === 'PLAYOFF',
+  );
+  const hasPlayoffBracket = playoffGames.length > 0;
+  const hasPlayoffResult = playoffGames.some((game) =>
+    ['COMPLETED', 'FORFEIT', 'DOUBLE_FORFEIT', 'IN_PROGRESS'].includes(
+      game.status,
+    ),
+  );
   const qualifyingGames = (gamesData?.games ?? []).filter(
     (game) => game.phase === 'QUALIFYING',
   );
@@ -344,6 +353,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const currentEvent = eventData?.event;
   const eventStatus = currentEvent?.status ?? 'OPENED';
   const isFinalized = eventStatus === 'FINALIZED';
+  const qualifyingLocked = isFinalized || hasPlayoffBracket;
   const savedPlayoffFieldSize = currentEvent?.playoffFieldSize;
 
   useEffect(() => {
@@ -516,17 +526,19 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       return;
     }
 
-    setSavingFieldSize(true);
-    try {
-      await savePlayoffFieldSize(parsed);
-    } catch (error) {
-      setPlayoffError(
-        errorText(error) ?? 'Could not save the playoff field size.',
-      );
+    if (parsed !== (currentEvent?.playoffFieldSize ?? null)) {
+      setSavingFieldSize(true);
+      try {
+        await savePlayoffFieldSize(parsed);
+      } catch (error) {
+        setPlayoffError(
+          errorText(error) ?? 'Could not save the playoff field size.',
+        );
+        setSavingFieldSize(false);
+        return;
+      }
       setSavingFieldSize(false);
-      return;
     }
-    setSavingFieldSize(false);
 
     generatePlayoffsMutation.mutate(
       {
@@ -583,7 +595,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 onValueChange={(value) =>
                   setFormat(value as 'ROUND_ROBIN' | 'SWISS')
                 }
-                disabled={isFinalized}
+                disabled={qualifyingLocked}
               >
                 <SelectTrigger id="schedule-format">
                   <SelectValue />
@@ -600,7 +612,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   type="checkbox"
                   checked={mirror}
                   onChange={(event) => setMirror(event.target.checked)}
-                  disabled={isFinalized}
+                  disabled={qualifyingLocked}
                 />
                 Mirror (home/away reversed second leg)
               </label>
@@ -617,7 +629,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   value={round}
                   onChange={(event) => setRound(event.target.value)}
                   className="w-32"
-                  disabled={isFinalized}
+                  disabled={qualifyingLocked}
                 />
               </label>
             )}
@@ -626,7 +638,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                 type="checkbox"
                 checked={replace}
                 onChange={(event) => setReplace(event.target.checked)}
-                disabled={isFinalized}
+                disabled={qualifyingLocked}
               />
               Replace unplayed games (keeps recorded results)
             </label>
@@ -640,7 +652,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             onTargetScoreChange={setScheduleTargetScore}
             onTimeLimitChange={setScheduleTimeLimitMinutes}
             onNotesChange={setScheduleFormatNotes}
-            disabled={isFinalized}
+            disabled={qualifyingLocked}
           />
           {format === 'SWISS' ? (
             <div className="space-y-1 text-sm">
@@ -662,7 +674,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <div className="flex items-center gap-4">
             <Button
               onClick={onGenerate}
-              disabled={isFinalized || generateMutation.isPending}
+              disabled={qualifyingLocked || generateMutation.isPending}
             >
               {generateMutation.isPending ? 'Generating…' : 'Generate'}
             </Button>
@@ -673,6 +685,11 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               <p className="text-destructive text-sm">{generateError}</p>
             ) : null}
           </div>
+          {hasPlayoffBracket ? (
+            <p className="text-sm text-amber-700">
+              Qualifying is locked after the playoff bracket is generated.
+            </p>
+          ) : null}
         </CardContent>
       </Card>
       <Card>
@@ -705,13 +722,14 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   setFieldSizeMessage(null);
                 }}
                 className="w-40"
+                disabled={qualifyingLocked}
               />
             </label>
             <Button
               type="button"
               variant="outline"
               onClick={onSavePlayoffFieldSize}
-              disabled={isFinalized || savingFieldSize}
+              disabled={qualifyingLocked || savingFieldSize}
             >
               {savingFieldSize ? 'Saving…' : 'Save field size'}
             </Button>
@@ -719,6 +737,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
               onClick={onGeneratePlayoffs}
               disabled={
                 isFinalized ||
+                hasPlayoffResult ||
                 savingFieldSize ||
                 generatePlayoffsMutation.isPending
               }
@@ -737,6 +756,13 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           <p className="text-muted-foreground text-sm">
             Match formats are set per round after the bracket is generated.
           </p>
+          {hasPlayoffBracket ? (
+            <p className="text-sm text-amber-700">
+              {hasPlayoffResult
+                ? 'The bracket has results; generation is locked.'
+                : 'Regenerating replaces the unplayed bracket. The qualifying field is locked.'}
+            </p>
+          ) : null}
           {fieldSizeMessage !== null ? (
             <p className="text-sm text-green-700">{fieldSizeMessage}</p>
           ) : null}
@@ -758,7 +784,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           ) : null}
         </CardContent>
       </Card>
-      <TiebreakerEditor eventId={eventId} />
+      <TiebreakerEditor eventId={eventId} locked={qualifyingLocked} />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-primary">Games &amp; scores</CardTitle>
@@ -767,7 +793,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             size="sm"
             variant="outline"
             onClick={() => setEditorGame(null)}
-            disabled={isFinalized}
+            disabled={qualifyingLocked}
           >
             <Plus />
             Add game
@@ -839,7 +865,10 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                           key={game.gameNo}
                           eventId={eventId}
                           game={game}
-                          locked={isFinalized}
+                          locked={
+                            isFinalized ||
+                            (hasPlayoffBracket && game.phase === 'QUALIFYING')
+                          }
                           onEdit={() => setEditorGame(game)}
                           onDelete={() => {
                             setDeleteError(null);
@@ -1177,7 +1206,13 @@ function RoundFormatDialog({
   );
 }
 
-function TiebreakerEditor({ eventId }: { eventId: string }) {
+function TiebreakerEditor({
+  eventId,
+  locked = false,
+}: {
+  eventId: string;
+  locked?: boolean;
+}) {
   const { data, isLoading, isError, refetch } = useGetEvent(eventId);
   const updateEvent = useUpdateEvent();
   const updateEventCache = useUpdateEventDataAfterMutate();
@@ -1270,6 +1305,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
               </Label>
               <Select
                 value={tiebreaker}
+                disabled={locked}
                 onValueChange={(value) => {
                   setOrder((current) => {
                     const next = [...current];
@@ -1303,7 +1339,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
             type="button"
             size="sm"
             onClick={onSave}
-            disabled={updateEvent.isPending}
+            disabled={locked || updateEvent.isPending}
           >
             {updateEvent.isPending ? 'Saving…' : 'Save tiebreakers'}
           </Button>
@@ -1311,6 +1347,7 @@ function TiebreakerEditor({ eventId }: { eventId: string }) {
             type="button"
             size="sm"
             variant="outline"
+            disabled={locked}
             onClick={() => {
               setOrder([...DEFAULT_TIEBREAKERS]);
               setMessage(null);
