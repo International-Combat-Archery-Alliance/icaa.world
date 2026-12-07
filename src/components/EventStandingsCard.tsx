@@ -43,6 +43,16 @@ function recordLabel(row: Standing): string {
     : `${row.wins}-${row.losses}`;
 }
 
+function rankLabel(row: Standing, finalized: boolean): string | number {
+  if (row.dns) {
+    return '–';
+  }
+  if (finalized && row.placement != null) {
+    return row.placement;
+  }
+  return row.qualifyingRank;
+}
+
 interface EventStandingsCardProps {
   eventId: string;
   eventStatus: Event['status'];
@@ -59,11 +69,14 @@ function EventStandingsCard({
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
   const teamColors = useTeamColorMap(eventId);
+  const finalized = eventStatus === 'FINALIZED';
 
   return (
     <Card className="self-start">
       <CardHeader>
-        <CardTitle className="text-primary">Qualifying Standings</CardTitle>
+        <CardTitle className="text-primary">
+          {finalized ? 'Final Standings' : 'Qualifying Standings'}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading || hasSchedule === undefined ? (
@@ -78,7 +91,7 @@ function EventStandingsCard({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Rank</TableHead>
+                    <TableHead>{finalized ? 'Placement' : 'Rank'}</TableHead>
                     <TableHead>Team</TableHead>
                     <TableHead>Record</TableHead>
                     <TableHead>Net Points</TableHead>
@@ -89,9 +102,7 @@ function EventStandingsCard({
                 <TableBody>
                   {(data?.standings ?? []).map((row) => (
                     <TableRow key={row.teamId}>
-                      <TableCell>
-                        {row.dns ? '–' : row.qualifyingRank}
-                      </TableCell>
+                      <TableCell>{rankLabel(row, finalized)}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <TeamInitialsBadge
@@ -117,7 +128,7 @@ function EventStandingsCard({
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="text-muted-foreground w-5 shrink-0 text-right text-sm tabular-nums">
-                        {row.dns ? '–' : row.qualifyingRank}
+                        {rankLabel(row, finalized)}
                       </span>
                       <TeamInitialsBadge
                         name={row.teamName}
@@ -156,10 +167,12 @@ function EventStandingsCard({
               ))}
             </div>
 
-            <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-1 text-xs">
-              <span>Tiebreakers (in order):</span>
-              <TiebreakerTrail order={tiebreakers} />
-            </p>
+            {finalized ? null : (
+              <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-1 text-xs">
+                <span>Tiebreakers (in order):</span>
+                <TiebreakerTrail order={tiebreakers} />
+              </p>
+            )}
           </>
         )}
       </CardContent>
