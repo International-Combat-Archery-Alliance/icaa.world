@@ -25,7 +25,7 @@ export type Event = {
      */
     tiebreakers?: Array<Tiebreaker>;
     /**
-     * Number of teams that qualify for the single-elimination playoff bracket. Null means unset; public projections are hidden until it is set.
+     * Number of teams that qualify for the single-elimination playoff bracket. This is the only field-size input; it must be set before the bracket can be projected or generated.
      */
     playoffFieldSize?: number | null;
     rulesDocLink?: string;
@@ -69,9 +69,9 @@ export type SignUpStats = {
 };
 
 /**
- * Lifecycle state of an event (RFC-0002 §3). Optional in the API; defaults server-side to OPENED.
+ * Event lifecycle phase (ADR-0010). Optional in the API; absent means preserve on PATCH and default to SETUP on create. QUALIFYING to PLAYOFFS happens only through a successful bracket commit, so PLAYOFFS cannot be set on create. SETUP cannot be finalized directly.
  */
-export type EventStatus = 'OPENED' | 'IN_PROGRESS' | 'FINALIZED';
+export type EventStatus = 'SETUP' | 'QUALIFYING' | 'PLAYOFFS' | 'FINALIZED';
 
 /**
  * One standings/Swiss comparator key (D34). NET compares score differential, WINS wins, DRAWS draws, PF points for, NAME display name (ascending, final fallback is team ID).
@@ -310,10 +310,6 @@ export type GameFormatRequest = {
 export type PlayoffGenerateRequest = {
     type: PlayoffType;
     /**
-     * Number of qualified teams to seed, between 3 and 16. Defaults to every non-DNS team, but a field larger than 16 requires an explicit value. Must not exceed the available qualified field.
-     */
-    numTeams?: number;
-    /**
      * Optional match rules applied to every generated playoff game.
      */
     matchFormat?: MatchFormat | null;
@@ -323,7 +319,7 @@ export type PlayoffPlacement = {
     teamId: string;
     placement: number;
     /**
-     * Joined display name; absent when the team cannot be read.
+     * Name frozen in the event's official snapshot; absent only when no snapshot exists.
      */
     teamName?: string;
     /**
@@ -338,6 +334,9 @@ export type Bracket = {
      * The resolved final's winner, if the bracket has been decided.
      */
     readonly championTeamId?: string | null;
+    /**
+     * Bracket-adjusted final placement. Before finalization it is derived from the resolved bracket and seed snapshot; after FINALIZED it is served from the frozen final record.
+     */
     placement: Array<PlayoffPlacement>;
 };
 
@@ -355,6 +354,10 @@ export type Standing = {
      * 1-based qualifying order; zero when DNS.
      */
     qualifyingRank: number;
+    /**
+     * Official final placement from the frozen final record. Present only for placed teams after the event is FINALIZED; absent for DNS/unplaced entries and before finalization.
+     */
+    placement?: number;
     dns: boolean;
 };
 
@@ -980,7 +983,7 @@ export type PostEventsV1EventIdGamesErrors = {
      */
     404: Error;
     /**
-     * Event FINALIZED, concurrent schedule change, or the round/seq position is already taken.
+     * Event is not QUALIFYING (or is FINALIZED), concurrent schedule change, or the round/seq position is already taken.
      */
     409: Error;
     /**
@@ -1075,7 +1078,7 @@ export type DeleteEventsV1EventIdGamesGameNoErrors = {
      */
     404: Error;
     /**
-     * Game holds a result, event FINALIZED, or concurrent schedule change.
+     * Game holds a result, event is not QUALIFYING or is FINALIZED, or concurrent schedule change.
      */
     409: Error;
     /**
@@ -1124,7 +1127,7 @@ export type PutEventsV1EventIdGamesGameNoErrors = {
      */
     404: Error;
     /**
-     * Game is not SCHEDULED, event FINALIZED, or version conflict.
+     * Game is not SCHEDULED, event phase does not match or is FINALIZED, or version conflict.
      */
     409: Error;
     /**
@@ -1175,7 +1178,7 @@ export type PutEventsV1EventIdGamesGameNoResultErrors = {
      */
     404: Error;
     /**
-     * Event FINALIZED or version conflict.
+     * Event FINALIZED, event phase mismatch, result locked, or version conflict.
      */
     409: Error;
     /**
@@ -1226,7 +1229,7 @@ export type PutEventsV1EventIdGamesGameNoFormatErrors = {
      */
     404: Error;
     /**
-     * Event FINALIZED or version conflict.
+     * Event FINALIZED, event phase mismatch, or version conflict.
      */
     409: Error;
     /**
@@ -1273,7 +1276,7 @@ export type PostEventsV1EventIdPlayoffsGenerateErrors = {
      */
     404: Error;
     /**
-     * Generation refused by event, field, or bracket state.
+     * Generation refused by event phase, missing playoff field size, field availability, or bracket state.
      */
     409: Error;
     /**
@@ -1347,6 +1350,10 @@ export type GetEventsV1EventIdBracketProjectionErrors = {
      */
     404: Error;
     /**
+     * The event's playoff field size is not set.
+     */
+    409: Error;
+    /**
      * Unknown server error.
      */
     500: Error;
@@ -1356,7 +1363,7 @@ export type GetEventsV1EventIdBracketProjectionError = GetEventsV1EventIdBracket
 
 export type GetEventsV1EventIdBracketProjectionResponses = {
     /**
-     * The projected bracket. Games are empty when the event has no playoff field size or not enough teams have qualifying results.
+     * The projected bracket. Games are empty when not enough teams have qualifying results.
      */
     200: Bracket;
 };

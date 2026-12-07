@@ -169,7 +169,7 @@ export const getEventsV1EventIdGames = <ThrowOnError extends boolean = false>(op
 /**
  * Create a game by hand
  *
- * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Requires the event to be QUALIFYING and is blocked once the event is FINALIZED.
  */
 export const postEventsV1EventIdGames = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdGamesData, ThrowOnError>): RequestResult<PostEventsV1EventIdGamesResponses, PostEventsV1EventIdGamesErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdGamesResponses, PostEventsV1EventIdGamesErrors, ThrowOnError>({
     security: [{
@@ -207,7 +207,7 @@ export const postEventsV1EventIdGamesGenerate = <ThrowOnError extends boolean = 
 /**
  * Delete a SCHEDULED game
  *
- * Admin-only. Deletes an unplayed row (SCHEDULED, BYE, or CANCELLED). A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) is never deleted.
+ * Admin-only. Deletes an unplayed QUALIFYING row (SCHEDULED, BYE, or CANCELLED) while the event is QUALIFYING. A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) or any PLAYOFF row is never deleted.
  */
 export const deleteEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = false>(options: Options<DeleteEventsV1EventIdGamesGameNoData, ThrowOnError>): RequestResult<DeleteEventsV1EventIdGamesGameNoResponses, DeleteEventsV1EventIdGamesGameNoErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventsV1EventIdGamesGameNoResponses, DeleteEventsV1EventIdGamesGameNoErrors, ThrowOnError>({
     security: [{
@@ -222,7 +222,7 @@ export const deleteEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = 
 /**
  * Edit a SCHEDULED game's schedule fields
  *
- * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Playoff round/seq and sides are server-owned, so a playoff row accepts only startTime, notes, and matchFormat changes. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoResponses, PutEventsV1EventIdGamesGameNoErrors, ThrowOnError>({
     security: [{
@@ -241,7 +241,7 @@ export const putEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = fal
 /**
  * Enter a game result
  *
- * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. Blocked once the event is FINALIZED.
+ * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. A recorded playoff result cannot be replaced in place; retract it with CANCELLED after retracting its downstream games first. Playoff BYE rows are immutable. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoResult = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoResultData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError>({
     security: [{
@@ -260,7 +260,7 @@ export const putEventsV1EventIdGamesGameNoResult = <ThrowOnError extends boolean
 /**
  * Update a game's match format
  *
- * Admin-only. Replaces only the display match-format metadata, without changing the schedule or result. Allowed for any game status, but refused once the event is FINALIZED.
+ * Admin-only. Replaces only the display match-format metadata without changing the schedule or result. Allowed for any game status while the event is in the game's phase (QUALIFYING or PLAYOFFS); the event version advances atomically with the write and the request is refused once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoFormat = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoFormatData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoFormatResponses, PutEventsV1EventIdGamesGameNoFormatErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoFormatResponses, PutEventsV1EventIdGamesGameNoFormatErrors, ThrowOnError>({
     security: [{
@@ -279,7 +279,7 @@ export const putEventsV1EventIdGamesGameNoFormat = <ThrowOnError extends boolean
 /**
  * Generate a single-elimination playoff bracket
  *
- * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), optionally trims to numTeams, then replaces every unplayed PLAYOFF row with a fresh bracket. Refused once a playoff game holds a result. Only SINGLE_ELIMINATION is supported.
+ * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), trims to the event's playoffFieldSize, then replaces the bracket and freezes a seed snapshot in one transaction. Refused once a playoff game holds a live or recorded result. Only SINGLE_ELIMINATION is supported.
  */
 export const postEventsV1EventIdPlayoffsGenerate = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdPlayoffsGenerateData, ThrowOnError>): RequestResult<PostEventsV1EventIdPlayoffsGenerateResponses, PostEventsV1EventIdPlayoffsGenerateErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdPlayoffsGenerateResponses, PostEventsV1EventIdPlayoffsGenerateErrors, ThrowOnError>({
     security: [{
@@ -298,21 +298,21 @@ export const postEventsV1EventIdPlayoffsGenerate = <ThrowOnError extends boolean
 /**
  * Get an event's playoff bracket
  *
- * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement is empty while the bracket is unresolved or absent.
+ * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement uses the frozen bracket seed snapshot and is empty while the bracket is unresolved or absent.
  */
 export const getEventsV1EventIdBracket = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket', ...options });
 
 /**
  * Project the playoff bracket from current standings
  *
- * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Uses the event's playoff field size and only resolved qualifying results. Returns no games when the field size is unset or fewer than that many teams have played. Never writes a bracket.
+ * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Requires the event's playoffFieldSize and only uses resolved qualifying results. Returns no games when fewer than that many teams have played. Never writes a bracket.
  */
 export const getEventsV1EventIdBracketProjection = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketProjectionData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket/projection', ...options });
 
 /**
  * Get derived standings
  *
- * Public standings derived at read time from COMPLETED/FORFEIT qualifying games. DNS teams trail unranked.
+ * Public standings. Before finalization they are derived at read time from COMPLETED/FORFEIT qualifying games. After FINALIZED they are served verbatim from the frozen final record. DNS teams trail unranked. Placed teams are ordered by official placement, then unplaced teams by name.
  */
 export const getEventsV1EventIdStandings = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdStandingsData, ThrowOnError>): RequestResult<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/standings', ...options });
 

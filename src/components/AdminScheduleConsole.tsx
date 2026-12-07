@@ -103,8 +103,9 @@ const RESOLVED_PLAYOFF_STATUSES = new Set([
 ]);
 
 const EVENT_STATUS_LABELS: Record<string, string> = {
-  OPENED: 'Opened',
-  IN_PROGRESS: 'In progress',
+  SETUP: 'Setup',
+  QUALIFYING: 'Qualifying',
+  PLAYOFFS: 'Playoffs',
   FINALIZED: 'Finalized',
 };
 
@@ -351,9 +352,10 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       .reduce((max, game) => Math.max(max, game.seq), 0) + 1;
 
   const currentEvent = eventData?.event;
-  const eventStatus = currentEvent?.status ?? 'OPENED';
+  const eventStatus = currentEvent?.status ?? 'SETUP';
   const isFinalized = eventStatus === 'FINALIZED';
-  const qualifyingLocked = isFinalized || hasPlayoffBracket;
+  const qualifyingLocked =
+    isFinalized || hasPlayoffBracket || eventStatus !== 'QUALIFYING';
   const savedPlayoffFieldSize = currentEvent?.playoffFieldSize;
 
   useEffect(() => {
@@ -371,6 +373,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   const canFinalize =
     currentEvent !== undefined &&
     !isFinalized &&
+    (eventStatus === 'QUALIFYING' || eventStatus === 'PLAYOFFS') &&
     !gamesLoading &&
     gamesData !== undefined &&
     totalGames > 0 &&
@@ -422,6 +425,27 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
       void refetchEvent();
     } finally {
       setFinalizePending(false);
+    }
+  };
+
+  const onStartQualifying = async () => {
+    setGenerateError(null);
+    try {
+      const latest = await refetchEvent();
+      const latestEvent = latest.data?.event;
+      if (!latestEvent) {
+        setGenerateError('Could not refresh the event. Try again.');
+        return;
+      }
+      const response = await updateEvent.mutateAsync({
+        body: { ...eventWriteBody(latestEvent), status: 'QUALIFYING' } as Event,
+        path: { id: latestEvent.id },
+      });
+      updateEventCache(response.event);
+    } catch (error) {
+      setGenerateError(
+        errorText(error) ?? 'Could not start qualifying for this event.',
+      );
     }
   };
 
@@ -577,13 +601,13 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
+    <div className="flex min-w-0 flex-col gap-4">
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="text-primary">Generate schedule</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 sm:flex-row">
+        <CardContent className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
             <label
               className="flex flex-col gap-1 text-sm"
               htmlFor="schedule-format"
@@ -668,6 +692,19 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
                   standings.
                 </p>
               ) : null}
+            </div>
+          ) : null}
+          {eventStatus === 'SETUP' ? (
+            <div className="space-y-2">
+              <p className="text-muted-foreground text-sm">
+                Start qualifying to unlock schedule generation and score entry.
+              </p>
+              <Button
+                onClick={onStartQualifying}
+                disabled={updateEvent.isPending}
+              >
+                {updateEvent.isPending ? 'Starting…' : 'Start qualifying'}
+              </Button>
             </div>
           ) : null}
           <div className="flex items-center gap-4">
@@ -784,8 +821,8 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         </CardContent>
       </Card>
       <TiebreakerEditor eventId={eventId} locked={qualifyingLocked} />
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle className="text-primary">Games &amp; scores</CardTitle>
           <Button
             type="button"
@@ -798,7 +835,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
             Add game
           </Button>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0">
           {gamesLoading ? (
             <Skeleton className="h-32 w-full" />
           ) : (gamesData?.games ?? []).length === 0 ? (
@@ -884,11 +921,11 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="text-primary">Finalize event</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex min-w-0 flex-col gap-3">
           <div className="bg-muted/40 flex gap-3 rounded-md border p-3">
             <Info className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
             <div className="space-y-1 text-sm">
@@ -1230,7 +1267,7 @@ function TiebreakerEditor({
 
   if (isLoading) {
     return (
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
         </CardHeader>
@@ -1287,11 +1324,11 @@ function TiebreakerEditor({
   };
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="min-w-0 space-y-4">
         <p className="text-muted-foreground text-sm">
           Used for standings sorting and Swiss pairing. Omitted values fall back
           to Net Points, Wins, Points For, then Team Name.

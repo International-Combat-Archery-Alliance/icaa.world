@@ -369,7 +369,7 @@ export const getEventsV1EventIdGamesOptions = (options: Options<GetEventsV1Event
 /**
  * Create a game by hand
  *
- * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Requires the event to be QUALIFYING and is blocked once the event is FINALIZED.
  */
 export const postEventsV1EventIdGamesMutation = (options?: Partial<Options<PostEventsV1EventIdGamesData>>): UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> => {
     const mutationOptions: UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> = {
@@ -407,7 +407,7 @@ export const postEventsV1EventIdGamesGenerateMutation = (options?: Partial<Optio
 /**
  * Delete a SCHEDULED game
  *
- * Admin-only. Deletes an unplayed row (SCHEDULED, BYE, or CANCELLED). A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) is never deleted.
+ * Admin-only. Deletes an unplayed QUALIFYING row (SCHEDULED, BYE, or CANCELLED) while the event is QUALIFYING. A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) or any PLAYOFF row is never deleted.
  */
 export const deleteEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<DeleteEventsV1EventIdGamesGameNoData>>): UseMutationOptions<DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdGamesGameNoError, Options<DeleteEventsV1EventIdGamesGameNoData>> => {
     const mutationOptions: UseMutationOptions<DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdGamesGameNoError, Options<DeleteEventsV1EventIdGamesGameNoData>> = {
@@ -426,7 +426,7 @@ export const deleteEventsV1EventIdGamesGameNoMutation = (options?: Partial<Optio
 /**
  * Edit a SCHEDULED game's schedule fields
  *
- * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Playoff round/seq and sides are server-owned, so a playoff row accepts only startTime, notes, and matchFormat changes. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> => {
     const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> = {
@@ -445,7 +445,7 @@ export const putEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<
 /**
  * Enter a game result
  *
- * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. Blocked once the event is FINALIZED.
+ * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. A recorded playoff result cannot be replaced in place; retract it with CANCELLED after retracting its downstream games first. Playoff BYE rows are immutable. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoResultMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoResultData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoResultResponse, PutEventsV1EventIdGamesGameNoResultError, Options<PutEventsV1EventIdGamesGameNoResultData>> => {
     const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoResultResponse, PutEventsV1EventIdGamesGameNoResultError, Options<PutEventsV1EventIdGamesGameNoResultData>> = {
@@ -464,7 +464,7 @@ export const putEventsV1EventIdGamesGameNoResultMutation = (options?: Partial<Op
 /**
  * Update a game's match format
  *
- * Admin-only. Replaces only the display match-format metadata, without changing the schedule or result. Allowed for any game status, but refused once the event is FINALIZED.
+ * Admin-only. Replaces only the display match-format metadata without changing the schedule or result. Allowed for any game status while the event is in the game's phase (QUALIFYING or PLAYOFFS); the event version advances atomically with the write and the request is refused once the event is FINALIZED.
  */
 export const putEventsV1EventIdGamesGameNoFormatMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoFormatData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoFormatError, Options<PutEventsV1EventIdGamesGameNoFormatData>> => {
     const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoFormatError, Options<PutEventsV1EventIdGamesGameNoFormatData>> = {
@@ -483,7 +483,7 @@ export const putEventsV1EventIdGamesGameNoFormatMutation = (options?: Partial<Op
 /**
  * Generate a single-elimination playoff bracket
  *
- * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), optionally trims to numTeams, then replaces every unplayed PLAYOFF row with a fresh bracket. Refused once a playoff game holds a result. Only SINGLE_ELIMINATION is supported.
+ * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), trims to the event's playoffFieldSize, then replaces the bracket and freezes a seed snapshot in one transaction. Refused once a playoff game holds a live or recorded result. Only SINGLE_ELIMINATION is supported.
  */
 export const postEventsV1EventIdPlayoffsGenerateMutation = (options?: Partial<Options<PostEventsV1EventIdPlayoffsGenerateData>>): UseMutationOptions<PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdPlayoffsGenerateError, Options<PostEventsV1EventIdPlayoffsGenerateData>> => {
     const mutationOptions: UseMutationOptions<PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdPlayoffsGenerateError, Options<PostEventsV1EventIdPlayoffsGenerateData>> = {
@@ -504,7 +504,7 @@ export const getEventsV1EventIdBracketQueryKey = (options: Options<GetEventsV1Ev
 /**
  * Get an event's playoff bracket
  *
- * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement is empty while the bracket is unresolved or absent.
+ * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement uses the frozen bracket seed snapshot and is empty while the bracket is unresolved or absent.
  */
 export const getEventsV1EventIdBracketOptions = (options: Options<GetEventsV1EventIdBracketData>) => queryOptions<GetEventsV1EventIdBracketResponse, GetEventsV1EventIdBracketError, GetEventsV1EventIdBracketResponse, ReturnType<typeof getEventsV1EventIdBracketQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -524,7 +524,7 @@ export const getEventsV1EventIdBracketProjectionQueryKey = (options: Options<Get
 /**
  * Project the playoff bracket from current standings
  *
- * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Uses the event's playoff field size and only resolved qualifying results. Returns no games when the field size is unset or fewer than that many teams have played. Never writes a bracket.
+ * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Requires the event's playoffFieldSize and only uses resolved qualifying results. Returns no games when fewer than that many teams have played. Never writes a bracket.
  */
 export const getEventsV1EventIdBracketProjectionOptions = (options: Options<GetEventsV1EventIdBracketProjectionData>) => queryOptions<GetEventsV1EventIdBracketProjectionResponse, GetEventsV1EventIdBracketProjectionError, GetEventsV1EventIdBracketProjectionResponse, ReturnType<typeof getEventsV1EventIdBracketProjectionQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -544,7 +544,7 @@ export const getEventsV1EventIdStandingsQueryKey = (options: Options<GetEventsV1
 /**
  * Get derived standings
  *
- * Public standings derived at read time from COMPLETED/FORFEIT qualifying games. DNS teams trail unranked.
+ * Public standings. Before finalization they are derived at read time from COMPLETED/FORFEIT qualifying games. After FINALIZED they are served verbatim from the frozen final record. DNS teams trail unranked. Placed teams are ordered by official placement, then unplaced teams by name.
  */
 export const getEventsV1EventIdStandingsOptions = (options: Options<GetEventsV1EventIdStandingsData>) => queryOptions<GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, ReturnType<typeof getEventsV1EventIdStandingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

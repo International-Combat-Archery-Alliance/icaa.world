@@ -65,7 +65,9 @@ export type {
 const LIVE_REVALIDATE_MS = 5 * 60 * 1000;
 
 export function liveRevalidateInterval(eventStatus: Event['status']) {
-  return eventStatus === 'IN_PROGRESS' ? LIVE_REVALIDATE_MS : false;
+  return eventStatus === 'QUALIFYING' || eventStatus === 'PLAYOFFS'
+    ? LIVE_REVALIDATE_MS
+    : false;
 }
 
 export function useGetGames(
