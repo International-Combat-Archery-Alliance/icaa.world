@@ -45,24 +45,66 @@ export const postEventsV1 = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Get an event
+ * Manually confirm a registration as paid
  *
- * Get one event by id
+ * Admin endpoint to mark an unpaid payment-flow registration as paid when the Stripe webhook failed or can no longer be replayed. Sends the confirmation email on first confirm; repeat calls are idempotent. Notifications are best-effort: a 200 response guarantees the registration is paid, not that the email was delivered.
  */
-export const getEventsV1Id = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1IdData, ThrowOnError>): RequestResult<GetEventsV1IdResponses, GetEventsV1IdErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1IdResponses, GetEventsV1IdErrors, ThrowOnError>({ url: '/events/v1/{id}', ...options });
-
-/**
- * Update an event
- *
- * Update an event by id
- */
-export const patchEventsV1Id = <ThrowOnError extends boolean = false>(options: Options<PatchEventsV1IdData, ThrowOnError>): RequestResult<PatchEventsV1IdResponses, PatchEventsV1IdErrors, ThrowOnError> => (options.client ?? client).patch<PatchEventsV1IdResponses, PatchEventsV1IdErrors, ThrowOnError>({
+export const postEventsV1AdminRegistrationsEventIdEmailConfirm = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData, ThrowOnError>): RequestResult<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'ICAA_ACCESS_TOKEN',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/{id}',
+    url: '/events/v1/admin/registrations/{eventId}/{email}/confirm',
+    ...options
+});
+
+/**
+ * Resend registration notifications
+ *
+ * Admin endpoint to resend the confirmation email and mailing-list signup for a paid registration, e.g. when the original send failed. Only paid registrations can be notified; 200 means the email was sent.
+ */
+export const postEventsV1AdminRegistrationsEventIdEmailNotify = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData, ThrowOnError>): RequestResult<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/admin/registrations/{eventId}/{email}/notify',
+    ...options
+});
+
+/**
+ * Test email sending
+ *
+ * Sends a test registration confirmation email to the specified address. Admin only.
+ */
+export const postEventsV1AdminTestEmail = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminTestEmailData, ThrowOnError>): RequestResult<PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestEmailErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestEmailErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/admin/test-email',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Test MailerLite integration
+ *
+ * Creates a test group in MailerLite and adds the given emails to it. For ByIndividual, each email is added as an individual subscriber. For ByTeam, the first email is the captain and the rest are team players. Names are auto-generated from email prefixes. Admin only.
+ */
+export const postEventsV1AdminTestMailerlite = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminTestMailerliteData, ThrowOnError>): RequestResult<PostEventsV1AdminTestMailerliteResponses, PostEventsV1AdminTestMailerliteErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminTestMailerliteResponses, PostEventsV1AdminTestMailerliteErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/admin/test-mailerlite',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -123,41 +165,18 @@ export const patchEventsV1TeamsByIdTeamId = <ThrowOnError extends boolean = fals
 });
 
 /**
- * List teams participating in an event
+ * Get an event's playoff bracket
  *
- * Public list of every participation row for the event, each joined with its team record (colors included).
+ * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement uses the frozen bracket seed snapshot and is empty while the bracket is unresolved or absent.
  */
-export const getEventsV1EventIdTeams = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdTeamsData, ThrowOnError>): RequestResult<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/teams', ...options });
+export const getEventsV1EventIdBracket = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket', ...options });
 
 /**
- * Remove a team from an event
+ * Project the playoff bracket from current standings
  *
- * Admin-only. Removes the participation row and its team-history row. Refused when the event is FINALIZED or any game in the event references the team.
+ * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Requires the event's playoffFieldSize and only uses resolved qualifying results. Returns no games when fewer than that many teams have played. Never writes a bracket.
  */
-export const deleteEventsV1EventIdTeamsTeamId = <ThrowOnError extends boolean = false>(options: Options<DeleteEventsV1EventIdTeamsTeamIdData, ThrowOnError>): RequestResult<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'ICAA_ACCESS_TOKEN',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/{eventId}/teams/{teamId}',
-    ...options
-});
-
-/**
- * Seed a CONFIRMED participation (MVP admin bypass)
- *
- * MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
- */
-export const postEventsV1EventIdTeamsTeamIdSeed = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdTeamsTeamIdSeedData, ThrowOnError>): RequestResult<PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1EventIdTeamsTeamIdSeedErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1EventIdTeamsTeamIdSeedErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'ICAA_ACCESS_TOKEN',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/{eventId}/teams/{teamId}/seed',
-    ...options
-});
+export const getEventsV1EventIdBracketProjection = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketProjectionData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket/projection', ...options });
 
 /**
  * Get an event schedule
@@ -239,25 +258,6 @@ export const putEventsV1EventIdGamesGameNo = <ThrowOnError extends boolean = fal
 });
 
 /**
- * Enter a game result
- *
- * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. A recorded playoff result cannot be replaced in place; retract it with CANCELLED after retracting its downstream games first. Playoff BYE rows are immutable. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
- */
-export const putEventsV1EventIdGamesGameNoResult = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoResultData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'ICAA_ACCESS_TOKEN',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/{eventId}/games/{gameNo}/result',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Update a game's match format
  *
  * Admin-only. Replaces only the display match-format metadata without changing the schedule or result. Allowed for any game status while the event is in the game's phase (QUALIFYING or PLAYOFFS); the event version advances atomically with the write and the request is refused once the event is FINALIZED.
@@ -269,6 +269,25 @@ export const putEventsV1EventIdGamesGameNoFormat = <ThrowOnError extends boolean
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/events/v1/{eventId}/games/{gameNo}/format',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Enter a game result
+ *
+ * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. A recorded playoff result cannot be replaced in place; retract it with CANCELLED after retracting its downstream games first. Playoff BYE rows are immutable. Requires the event phase to match the game phase and is blocked once the event is FINALIZED.
+ */
+export const putEventsV1EventIdGamesGameNoResult = <ThrowOnError extends boolean = false>(options: Options<PutEventsV1EventIdGamesGameNoResultData, ThrowOnError>): RequestResult<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError> => (options.client ?? client).put<PutEventsV1EventIdGamesGameNoResultResponses, PutEventsV1EventIdGamesGameNoResultErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'ICAA_ACCESS_TOKEN',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/events/v1/{eventId}/games/{gameNo}/result',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -294,27 +313,6 @@ export const postEventsV1EventIdPlayoffsGenerate = <ThrowOnError extends boolean
         ...options.headers
     }
 });
-
-/**
- * Get an event's playoff bracket
- *
- * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement uses the frozen bracket seed snapshot and is empty while the bracket is unresolved or absent.
- */
-export const getEventsV1EventIdBracket = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketResponses, GetEventsV1EventIdBracketErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket', ...options });
-
-/**
- * Project the playoff bracket from current standings
- *
- * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Requires the event's playoffFieldSize and only uses resolved qualifying results. Returns no games when fewer than that many teams have played. Never writes a bracket.
- */
-export const getEventsV1EventIdBracketProjection = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdBracketProjectionData, ThrowOnError>): RequestResult<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdBracketProjectionResponses, GetEventsV1EventIdBracketProjectionErrors, ThrowOnError>({ url: '/events/v1/{eventId}/bracket/projection', ...options });
-
-/**
- * Get derived standings
- *
- * Public standings. Before finalization they are derived at read time from COMPLETED/FORFEIT qualifying games. After FINALIZED they are served verbatim from the frozen final record. DNS teams trail unranked. Placed teams are ordered by official placement, then unplaced teams by name.
- */
-export const getEventsV1EventIdStandings = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdStandingsData, ThrowOnError>): RequestResult<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/standings', ...options });
 
 /**
  * Sign up for an event
@@ -362,66 +360,68 @@ export const postEventsV1EventIdRegistrations = <ThrowOnError extends boolean = 
 });
 
 /**
- * Manually confirm a registration as paid
+ * Get derived standings
  *
- * Admin endpoint to mark an unpaid payment-flow registration as paid when the Stripe webhook failed or can no longer be replayed. Sends the confirmation email on first confirm; repeat calls are idempotent. Notifications are best-effort: a 200 response guarantees the registration is paid, not that the email was delivered.
+ * Public standings. Before finalization they are derived at read time from COMPLETED/FORFEIT qualifying games. After FINALIZED they are served verbatim from the frozen final record. DNS teams trail unranked. Placed teams are ordered by official placement, then unplaced teams by name.
  */
-export const postEventsV1AdminRegistrationsEventIdEmailConfirm = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData, ThrowOnError>): RequestResult<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponses, PostEventsV1AdminRegistrationsEventIdEmailConfirmErrors, ThrowOnError>({
+export const getEventsV1EventIdStandings = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdStandingsData, ThrowOnError>): RequestResult<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdStandingsResponses, GetEventsV1EventIdStandingsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/standings', ...options });
+
+/**
+ * List teams participating in an event
+ *
+ * Public list of every participation row for the event, each joined with its team record (colors included).
+ */
+export const getEventsV1EventIdTeams = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1EventIdTeamsData, ThrowOnError>): RequestResult<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1EventIdTeamsResponses, GetEventsV1EventIdTeamsErrors, ThrowOnError>({ url: '/events/v1/{eventId}/teams', ...options });
+
+/**
+ * Remove a team from an event
+ *
+ * Admin-only. Removes the participation row and its team-history row. Refused when the event is FINALIZED or any game in the event references the team.
+ */
+export const deleteEventsV1EventIdTeamsTeamId = <ThrowOnError extends boolean = false>(options: Options<DeleteEventsV1EventIdTeamsTeamIdData, ThrowOnError>): RequestResult<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventsV1EventIdTeamsTeamIdResponses, DeleteEventsV1EventIdTeamsTeamIdErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'ICAA_ACCESS_TOKEN',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/admin/registrations/{eventId}/{email}/confirm',
+    url: '/events/v1/{eventId}/teams/{teamId}',
     ...options
 });
 
 /**
- * Resend registration notifications
+ * Seed a CONFIRMED participation (MVP admin bypass)
  *
- * Admin endpoint to resend the confirmation email and mailing-list signup for a paid registration, e.g. when the original send failed. Only paid registrations can be notified; 200 means the email was sent.
+ * MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
  */
-export const postEventsV1AdminRegistrationsEventIdEmailNotify = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData, ThrowOnError>): RequestResult<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponses, PostEventsV1AdminRegistrationsEventIdEmailNotifyErrors, ThrowOnError>({
+export const postEventsV1EventIdTeamsTeamIdSeed = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1EventIdTeamsTeamIdSeedData, ThrowOnError>): RequestResult<PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1EventIdTeamsTeamIdSeedErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1EventIdTeamsTeamIdSeedResponses, PostEventsV1EventIdTeamsTeamIdSeedErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'ICAA_ACCESS_TOKEN',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/admin/registrations/{eventId}/{email}/notify',
+    url: '/events/v1/{eventId}/teams/{teamId}/seed',
     ...options
 });
 
 /**
- * Test email sending
+ * Get an event
  *
- * Sends a test registration confirmation email to the specified address. Admin only.
+ * Get one event by id
  */
-export const postEventsV1AdminTestEmail = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminTestEmailData, ThrowOnError>): RequestResult<PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestEmailErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminTestEmailResponses, PostEventsV1AdminTestEmailErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'ICAA_ACCESS_TOKEN',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/admin/test-email',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
+export const getEventsV1Id = <ThrowOnError extends boolean = false>(options: Options<GetEventsV1IdData, ThrowOnError>): RequestResult<GetEventsV1IdResponses, GetEventsV1IdErrors, ThrowOnError> => (options.client ?? client).get<GetEventsV1IdResponses, GetEventsV1IdErrors, ThrowOnError>({ url: '/events/v1/{id}', ...options });
 
 /**
- * Test MailerLite integration
+ * Update an event
  *
- * Creates a test group in MailerLite and adds the given emails to it. For ByIndividual, each email is added as an individual subscriber. For ByTeam, the first email is the captain and the rest are team players. Names are auto-generated from email prefixes. Admin only.
+ * Update an event by id
  */
-export const postEventsV1AdminTestMailerlite = <ThrowOnError extends boolean = false>(options: Options<PostEventsV1AdminTestMailerliteData, ThrowOnError>): RequestResult<PostEventsV1AdminTestMailerliteResponses, PostEventsV1AdminTestMailerliteErrors, ThrowOnError> => (options.client ?? client).post<PostEventsV1AdminTestMailerliteResponses, PostEventsV1AdminTestMailerliteErrors, ThrowOnError>({
+export const patchEventsV1Id = <ThrowOnError extends boolean = false>(options: Options<PatchEventsV1IdData, ThrowOnError>): RequestResult<PatchEventsV1IdResponses, PatchEventsV1IdErrors, ThrowOnError> => (options.client ?? client).patch<PatchEventsV1IdResponses, PatchEventsV1IdErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'ICAA_ACCESS_TOKEN',
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
-    url: '/events/v1/admin/test-mailerlite',
+    url: '/events/v1/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
