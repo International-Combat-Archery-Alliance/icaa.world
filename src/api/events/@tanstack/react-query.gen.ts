@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
-import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
+import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1EventIdBracket, getEventsV1EventIdBracketProjection, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdPlayoffsGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoFormat, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdBracketData, GetEventsV1EventIdBracketError, GetEventsV1EventIdBracketProjectionData, GetEventsV1EventIdBracketProjectionError, GetEventsV1EventIdBracketProjectionResponse, GetEventsV1EventIdBracketResponse, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdPlayoffsGenerateData, PostEventsV1EventIdPlayoffsGenerateError, PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoFormatData, PutEventsV1EventIdGamesGameNoFormatError, PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -460,6 +460,84 @@ export const putEventsV1EventIdGamesGameNoResultMutation = (options?: Partial<Op
     };
     return mutationOptions;
 };
+
+/**
+ * Update a game's match format
+ *
+ * Admin-only. Replaces only the display match-format metadata, without changing the schedule or result. Allowed for any game status, but refused once the event is FINALIZED.
+ */
+export const putEventsV1EventIdGamesGameNoFormatMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoFormatData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoFormatError, Options<PutEventsV1EventIdGamesGameNoFormatData>> => {
+    const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoFormatError, Options<PutEventsV1EventIdGamesGameNoFormatData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putEventsV1EventIdGamesGameNoFormat({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Generate a single-elimination playoff bracket
+ *
+ * Admin-only. Derives the qualified seeds from the standings (CONFIRMED teams with at least one qualifying game), optionally trims to numTeams, then replaces every unplayed PLAYOFF row with a fresh bracket. Refused once a playoff game holds a result. Only SINGLE_ELIMINATION is supported.
+ */
+export const postEventsV1EventIdPlayoffsGenerateMutation = (options?: Partial<Options<PostEventsV1EventIdPlayoffsGenerateData>>): UseMutationOptions<PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdPlayoffsGenerateError, Options<PostEventsV1EventIdPlayoffsGenerateData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdPlayoffsGenerateError, Options<PostEventsV1EventIdPlayoffsGenerateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1EventIdPlayoffsGenerate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1EventIdBracketQueryKey = (options: Options<GetEventsV1EventIdBracketData>) => createQueryKey('getEventsV1EventIdBracket', options);
+
+/**
+ * Get an event's playoff bracket
+ *
+ * Public playoff bracket with team names joined, the resolved champion, and bracket-adjusted placement once every game is resolved. Placement is empty while the bracket is unresolved or absent.
+ */
+export const getEventsV1EventIdBracketOptions = (options: Options<GetEventsV1EventIdBracketData>) => queryOptions<GetEventsV1EventIdBracketResponse, GetEventsV1EventIdBracketError, GetEventsV1EventIdBracketResponse, ReturnType<typeof getEventsV1EventIdBracketQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdBracket({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdBracketQueryKey(options)
+});
+
+export const getEventsV1EventIdBracketProjectionQueryKey = (options: Options<GetEventsV1EventIdBracketProjectionData>) => createQueryKey('getEventsV1EventIdBracketProjection', options);
+
+/**
+ * Project the playoff bracket from current standings
+ *
+ * Public, read-only projection of the single-elimination bracket from the current qualifying standings. Uses the event's playoff field size and only resolved qualifying results. Returns no games when the field size is unset or fewer than that many teams have played. Never writes a bracket.
+ */
+export const getEventsV1EventIdBracketProjectionOptions = (options: Options<GetEventsV1EventIdBracketProjectionData>) => queryOptions<GetEventsV1EventIdBracketProjectionResponse, GetEventsV1EventIdBracketProjectionError, GetEventsV1EventIdBracketProjectionResponse, ReturnType<typeof getEventsV1EventIdBracketProjectionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdBracketProjection({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdBracketProjectionQueryKey(options)
+});
 
 export const getEventsV1EventIdStandingsQueryKey = (options: Options<GetEventsV1EventIdStandingsData>) => createQueryKey('getEventsV1EventIdStandings', options);
 

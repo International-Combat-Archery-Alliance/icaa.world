@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -14,8 +16,26 @@ import {
   liveRevalidateInterval,
 } from '@/hooks/useEvent';
 import type { Event, Standing } from '@/hooks/useEvent';
-import { formatTiebreakers } from '@/lib/tiebreakers';
+import { resolveTiebreakers, TIEBREAKER_LABELS } from '@/lib/tiebreakers';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
+
+function TiebreakerTrail({ order }: { order: Event['tiebreakers'] }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      {resolveTiebreakers(order).map((tiebreaker, index) => (
+        <Fragment key={tiebreaker}>
+          {index > 0 ? (
+            <ArrowRight
+              aria-hidden="true"
+              className="size-3 shrink-0 opacity-70"
+            />
+          ) : null}
+          <span>{TIEBREAKER_LABELS[tiebreaker]}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
 
 function recordLabel(row: Standing): string {
   return row.draws > 0
@@ -43,7 +63,7 @@ function EventStandingsCard({
   return (
     <Card className="self-start">
       <CardHeader>
-        <CardTitle className="text-primary">Standings</CardTitle>
+        <CardTitle className="text-primary">Qualifying Standings</CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading || hasSchedule === undefined ? (
@@ -136,8 +156,9 @@ function EventStandingsCard({
               ))}
             </div>
 
-            <p className="text-muted-foreground mt-3 text-xs">
-              Tiebreakers (in order): {formatTiebreakers(tiebreakers)}
+            <p className="text-muted-foreground mt-3 flex flex-wrap items-center gap-1 text-xs">
+              <span>Tiebreakers (in order):</span>
+              <TiebreakerTrail order={tiebreakers} />
             </p>
           </>
         )}

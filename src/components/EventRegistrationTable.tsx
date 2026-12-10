@@ -87,7 +87,6 @@ const EventRegistrationTable = ({
     if (!editedRegistration) return;
     // In a real app, you'd call a prop to update the data source, e.g.:
     // onUpdateRegistration(editedRegistration);
-    console.log('Submitting changes:', editedRegistration);
     setEditingRowId(null);
     setEditedRegistration(null);
   };
@@ -104,8 +103,12 @@ const EventRegistrationTable = ({
       'Experience/Roster',
     ];
 
-    const escape = (str: string | undefined | null) =>
-      `"${(str || '').replace(/"/g, '""')}"`;
+    const escape = (value: string | undefined | null) => {
+      const text = value ?? '';
+      // Neutralize spreadsheet formulas before quoting.
+      const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
 
     const csvContent = [
       headers.join(','),

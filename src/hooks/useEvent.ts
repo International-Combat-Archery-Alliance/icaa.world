@@ -9,6 +9,10 @@ import {
 import {
   deleteEventsV1EventIdGamesGameNoMutation,
   deleteEventsV1EventIdTeamsTeamIdMutation,
+  getEventsV1EventIdBracketOptions,
+  getEventsV1EventIdBracketProjectionOptions,
+  getEventsV1EventIdBracketProjectionQueryKey,
+  getEventsV1EventIdBracketQueryKey,
   getEventsV1EventIdGamesOptions,
   getEventsV1EventIdGamesQueryKey,
   getEventsV1EventIdRegistrationsInfiniteOptions,
@@ -24,29 +28,41 @@ import {
   patchEventsV1TeamsByIdTeamIdMutation,
   postEventsV1EventIdGamesGenerateMutation,
   postEventsV1EventIdGamesMutation,
+  postEventsV1EventIdPlayoffsGenerateMutation,
   postEventsV1EventIdRegistrationsMutation,
   postEventsV1EventIdTeamsTeamIdSeedMutation,
   postEventsV1Mutation,
   postEventsV1TeamsMutation,
   putEventsV1EventIdGamesGameNoMutation,
+  putEventsV1EventIdGamesGameNoFormatMutation,
   putEventsV1EventIdGamesGameNoResultMutation,
 } from '@/api/events/@tanstack/react-query.gen';
 import { client } from '@/api/events/client.gen';
 import '@/context/eventQueryClientContext';
 import type {
+  Bracket,
   Event,
   EventTeam,
   Game,
   GetEventsV1EventIdRegistrationsResponse,
   GetEventsV1Response,
   GetEventsV1TeamsResponse,
+  PlayoffPlacement,
   Standing,
   Team,
 } from '@/api/events';
 
-export type { Event, EventTeam, Game, Standing, Team };
+export type {
+  Bracket,
+  Event,
+  EventTeam,
+  Game,
+  PlayoffPlacement,
+  Standing,
+  Team,
+};
 
-const LIVE_REVALIDATE_MS = 15000;
+const LIVE_REVALIDATE_MS = 5 * 60 * 1000;
 
 export function liveRevalidateInterval(eventStatus: Event['status']) {
   return eventStatus === 'IN_PROGRESS' ? LIVE_REVALIDATE_MS : false;
@@ -71,6 +87,32 @@ export function useGetStandings(
 ) {
   return useQuery({
     ...getEventsV1EventIdStandingsOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
+
+export function useGetBracket(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdBracketOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
+
+export function useGetProjectedBracket(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdBracketProjectionOptions({
       path: { eventId: eventId ?? '' },
     }),
     enabled: !!eventId,
@@ -216,6 +258,17 @@ export function useGenerateSchedule() {
   return useMutation(postEventsV1EventIdGamesGenerateMutation());
 }
 
+export function useGeneratePlayoffs() {
+  const invalidateSchedule = useInvalidateEventSchedule();
+
+  return useMutation({
+    ...postEventsV1EventIdPlayoffsGenerateMutation(),
+    onSuccess: (_data, variables) => {
+      invalidateSchedule(variables.path.eventId);
+    },
+  });
+}
+
 export function useUpdateGameScore() {
   return useMutation(putEventsV1EventIdGamesGameNoResultMutation());
 }
@@ -226,6 +279,10 @@ export function useCreateGame() {
 
 export function useUpdateGameSchedule() {
   return useMutation(putEventsV1EventIdGamesGameNoMutation());
+}
+
+export function useUpdateGameFormat() {
+  return useMutation(putEventsV1EventIdGamesGameNoFormatMutation());
 }
 
 export function useDeleteGame() {
@@ -241,6 +298,14 @@ export function useInvalidateEventSchedule() {
     });
     void tanstackClient.invalidateQueries({
       queryKey: getEventsV1EventIdStandingsQueryKey({ path: { eventId } }),
+    });
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdBracketQueryKey({ path: { eventId } }),
+    });
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdBracketProjectionQueryKey({
+        path: { eventId },
+      }),
     });
   };
 }
