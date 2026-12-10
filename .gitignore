@@ -31,3 +31,14 @@ lerna-debug.log*
 Thumbs.db
 
 .vite/
+
+# Playwright / E2E artifacts
+test-results/
+playwright-report/
+dist-e2e/
+.e2e/
+e2e/.auth/
+playwright/.cache/
+
+# TypeScript incremental build info
+*.tsbuildinfo

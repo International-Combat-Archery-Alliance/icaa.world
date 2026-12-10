@@ -97,6 +97,10 @@ src/
 
 The site integrates with the ICAA Event Registration API for handling event signups. API types are automatically generated from the OpenAPI specification.
 
+## End-to-End Tests
+
+Playwright covers the public site, the event admin flow, and the articles flow against real local backends and a test-only auth stub. Run `bun run test:e2e` after installing Chromium (`bunx playwright install chromium`). See [e2e/README.md](e2e/README.md) for prerequisites, services/ports, tags, and troubleshooting.
+
 ## Contributing
 
 1. Fork the repository
