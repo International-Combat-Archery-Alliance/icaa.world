@@ -1,10 +1,17 @@
 import { useTitle } from 'react-use';
-import { useGetEvent, type Event } from '@/hooks/useEvent';
+import {
+  liveRevalidateInterval,
+  useGetEvent,
+  useGetGames,
+  type Event,
+} from '@/hooks/useEvent';
 import { Link, useParams } from 'react-router-dom';
 import { AssetImage } from '@/components/AssetImage';
 import { BackButton } from '@/components/BackButton';
 import { EventDetailsCard } from '@/components/EventRegDetailsCard';
 import { EventMediaSections } from '@/components/EventMediaSections';
+import { EventScheduleCard } from '@/components/EventScheduleCard';
+import { EventStandingsCard } from '@/components/EventStandingsCard';
 import { PdfEmbed } from '@/components/PdfEmbed';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -487,6 +494,20 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     event.id === '78af69ec-e323-436b-96b6-1b5dc9acf46b';
   const isBoston2026 = event.id === 'fa5aa500-a528-4213-9b48-c318d549ad85';
   const isCircuit27 = event.id === '9e21aa2c-0a06-4d12-910c-08eab8ddd556';
+  const isLegacyScheduleEvent =
+    isBostonPlayInEvent || isBostonChampionships || isBoston2026 || isCircuit27;
+  // Live schedule view: revalidate games + standings while IN_PROGRESS.
+  // Shared query cache with the cards below, so no extra requests.
+  const revalidate = liveRevalidateInterval(event.status);
+  const { data: gamesData, isLoading: gamesLoading } = useGetGames(
+    isLegacyScheduleEvent ? undefined : event.id,
+    revalidate,
+  );
+  const hasSchedule = isLegacyScheduleEvent
+    ? undefined
+    : gamesLoading
+      ? undefined
+      : (gamesData?.games ?? []).length > 0;
   const rulesDocUrl = event.rulesDocLink
     ? parseSafeHttpUrl(event.rulesDocLink)
     : null;
@@ -558,231 +579,247 @@ function EventDetailsTemplate({ event }: { event: Event }) {
       </div>
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle className="text-primary">Standings</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isBostonPlayInEvent ? (
-              <div className="mx-auto w-full max-w-2xl 2xl:max-w-none">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-16 text-center">Rank</TableHead>
-                      <TableHead>Team</TableHead>
-                      <TableHead className="text-center">Record</TableHead>
-                      <TableHead className="text-right">Net Points</TableHead>
-                      <TableHead className="text-right">Points For</TableHead>
-                      <TableHead className="text-right">
-                        Points Against
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    <TableRow>
-                      <TableCell className="text-center font-medium">
-                        1
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        Boston Renegades
-                      </TableCell>
-                      <TableCell className="text-center">6-0</TableCell>
-                      <TableCell className="text-right">30</TableCell>
-                      <TableCell className="text-right">30</TableCell>
-                      <TableCell className="text-right">0</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="text-center font-medium">
-                        2
-                      </TableCell>
-                      <TableCell className="font-medium">Draw Blood</TableCell>
-                      <TableCell className="text-center">4-2</TableCell>
-                      <TableCell className="text-right">0</TableCell>
-                      <TableCell className="text-right">15</TableCell>
-                      <TableCell className="text-right">15</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="text-center font-medium">
-                        3
-                      </TableCell>
-                      <TableCell className="font-medium">Tag Alongs</TableCell>
-                      <TableCell className="text-center">2-4</TableCell>
-                      <TableCell className="text-right">-2</TableCell>
-                      <TableCell className="text-right">14</TableCell>
-                      <TableCell className="text-right">16</TableCell>
-                    </TableRow>
-                    <TableRow>
-                      <TableCell className="text-center font-medium">
-                        4
-                      </TableCell>
-                      <TableCell className="font-medium">V</TableCell>
-                      <TableCell className="text-center">0-6</TableCell>
-                      <TableCell className="text-right">-28</TableCell>
-                      <TableCell className="text-right">1</TableCell>
-                      <TableCell className="text-right">29</TableCell>
-                    </TableRow>
-                  </TableBody>
-                </Table>
-              </div>
-            ) : isBostonChampionships ? (
-              <AssetImage
-                src="/images/other/2025_BC_Results.PNG"
-                alt="2025 Boston Championship Final Standings"
-                className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
-              />
-            ) : isBoston2026 ? (
-              <AssetImage
-                src="https://assets.icaa.world/f8b99126-68b8-4799-ac88-804d72a06732.png"
-                alt="2026 Boston Championship Final Standings"
-                imageWidth={1600}
-                imageFit="scale-down"
-                imageQuality={90}
-                className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
-              />
-            ) : isCircuit27 ? (
-              <AssetImage
-                src="https://assets.icaa.world/1ddeec53-4bda-455f-9433-dd1c530198cd.png"
-                alt="2026-2027 Tournament Circuit Current Standings"
-                imageWidth={1600}
-                imageFit="scale-down"
-                imageQuality={90}
-                className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
-              />
-            ) : (
-              <p>Standings coming soon</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <div
-          className={cn(
-            '2xl:relative',
-            (isBostonPlayInEvent || isBostonChampionships || isBoston2026) &&
-              '2xl:min-h-[34rem]',
-          )}
-        >
-          <Card className="flex h-full flex-col 2xl:absolute 2xl:inset-0">
+        {isLegacyScheduleEvent ? (
+          <Card className="h-full">
             <CardHeader>
-              <CardTitle className="text-primary">Schedule</CardTitle>
+              <CardTitle className="text-primary">Standings</CardTitle>
             </CardHeader>
-            <CardContent className="max-h-[36rem] flex-1 overflow-y-auto 2xl:max-h-none 2xl:min-h-0">
+            <CardContent>
               {isBostonPlayInEvent ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-center">Game</TableHead>
-                      <TableHead className="text-center">Home</TableHead>
-                      <TableHead colSpan={2} className="text-center">
-                        Score
-                      </TableHead>
-                      <TableHead className="text-center">Away</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {bostonPlayInGameResults.map((result) => (
-                      <TableRow key={result.game}>
-                        <TableCell className="text-center">
-                          {result.game}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.homeTeam}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.homeScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.awayScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.awayTeam}
-                        </TableCell>
+                <div className="mx-auto w-full max-w-2xl 2xl:max-w-none">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-16 text-center">Rank</TableHead>
+                        <TableHead>Team</TableHead>
+                        <TableHead className="text-center">Record</TableHead>
+                        <TableHead className="text-right">Net Points</TableHead>
+                        <TableHead className="text-right">Points For</TableHead>
+                        <TableHead className="text-right">
+                          Points Against
+                        </TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell className="text-center font-medium">
+                          1
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          Boston Renegades
+                        </TableCell>
+                        <TableCell className="text-center">6-0</TableCell>
+                        <TableCell className="text-right">30</TableCell>
+                        <TableCell className="text-right">30</TableCell>
+                        <TableCell className="text-right">0</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-center font-medium">
+                          2
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          Draw Blood
+                        </TableCell>
+                        <TableCell className="text-center">4-2</TableCell>
+                        <TableCell className="text-right">0</TableCell>
+                        <TableCell className="text-right">15</TableCell>
+                        <TableCell className="text-right">15</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-center font-medium">
+                          3
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          Tag Alongs
+                        </TableCell>
+                        <TableCell className="text-center">2-4</TableCell>
+                        <TableCell className="text-right">-2</TableCell>
+                        <TableCell className="text-right">14</TableCell>
+                        <TableCell className="text-right">16</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-center font-medium">
+                          4
+                        </TableCell>
+                        <TableCell className="font-medium">V</TableCell>
+                        <TableCell className="text-center">0-6</TableCell>
+                        <TableCell className="text-right">-28</TableCell>
+                        <TableCell className="text-right">1</TableCell>
+                        <TableCell className="text-right">29</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
               ) : isBostonChampionships ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-center">Game</TableHead>
-                      <TableHead className="text-center">Home</TableHead>
-                      <TableHead colSpan={2} className="text-center">
-                        Score
-                      </TableHead>
-                      <TableHead className="text-center">Away</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {bostonChampionshipsGameResults.map((result) => (
-                      <TableRow key={result.game}>
-                        <TableCell className="text-center">
-                          {result.game}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.greenTeam}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.greenScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.yellowScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.yellowTeam}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <AssetImage
+                  src="/images/other/2025_BC_Results.PNG"
+                  alt="2025 Boston Championship Final Standings"
+                  className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
+                />
               ) : isBoston2026 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-center">Game</TableHead>
-                      <TableHead className="text-center">Home</TableHead>
-                      <TableHead colSpan={2} className="text-center">
-                        Score
-                      </TableHead>
-                      <TableHead className="text-center">Away</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {boston2026Schedule.map((result) => (
-                      <TableRow key={result.game}>
-                        <TableCell className="text-center">
-                          {result.game}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.greenTeam}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.greenScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.yellowScore}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {result.yellowTeam}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <AssetImage
+                  src="https://assets.icaa.world/f8b99126-68b8-4799-ac88-804d72a06732.png"
+                  alt="2026 Boston Championship Final Standings"
+                  imageWidth={1600}
+                  imageFit="scale-down"
+                  imageQuality={90}
+                  className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
+                />
               ) : isCircuit27 ? (
                 <AssetImage
-                  src="https://assets.icaa.world/c7f246a7-8ef3-432b-a110-b3142a4a3ac1.png"
-                  alt="2026-2027 Tournament Schedule"
+                  src="https://assets.icaa.world/1ddeec53-4bda-455f-9433-dd1c530198cd.png"
+                  alt="2026-2027 Tournament Circuit Current Standings"
                   imageWidth={1600}
                   imageFit="scale-down"
                   imageQuality={90}
                   className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
                 />
               ) : (
-                <p>Schedule coming soon</p>
+                <p>Standings coming soon</p>
               )}
             </CardContent>
           </Card>
-        </div>
+        ) : (
+          <EventStandingsCard
+            eventId={event.id}
+            eventStatus={event.status}
+            hasSchedule={hasSchedule}
+          />
+        )}
+
+        {isLegacyScheduleEvent ? (
+          <div
+            className={cn(
+              '2xl:relative',
+              (isBostonPlayInEvent || isBostonChampionships || isBoston2026) &&
+                '2xl:min-h-[34rem]',
+            )}
+          >
+            <Card className="flex h-full flex-col 2xl:absolute 2xl:inset-0">
+              <CardHeader>
+                <CardTitle className="text-primary">Schedule</CardTitle>
+              </CardHeader>
+              <CardContent className="max-h-[36rem] flex-1 overflow-y-auto 2xl:max-h-none 2xl:min-h-0">
+                {isBostonPlayInEvent ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-center">Game</TableHead>
+                        <TableHead className="text-center">Home</TableHead>
+                        <TableHead colSpan={2} className="text-center">
+                          Score
+                        </TableHead>
+                        <TableHead className="text-center">Away</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bostonPlayInGameResults.map((result) => (
+                        <TableRow key={result.game}>
+                          <TableCell className="text-center">
+                            {result.game}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.homeTeam}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.homeScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.awayScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.awayTeam}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : isBostonChampionships ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-center">Game</TableHead>
+                        <TableHead className="text-center">Home</TableHead>
+                        <TableHead colSpan={2} className="text-center">
+                          Score
+                        </TableHead>
+                        <TableHead className="text-center">Away</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bostonChampionshipsGameResults.map((result) => (
+                        <TableRow key={result.game}>
+                          <TableCell className="text-center">
+                            {result.game}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.greenTeam}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.greenScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.yellowScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.yellowTeam}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : isBoston2026 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-center">Game</TableHead>
+                        <TableHead className="text-center">Home</TableHead>
+                        <TableHead colSpan={2} className="text-center">
+                          Score
+                        </TableHead>
+                        <TableHead className="text-center">Away</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {boston2026Schedule.map((result) => (
+                        <TableRow key={result.game}>
+                          <TableCell className="text-center">
+                            {result.game}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.greenTeam}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.greenScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.yellowScore}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {result.yellowTeam}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : isCircuit27 ? (
+                  <AssetImage
+                    src="https://assets.icaa.world/c7f246a7-8ef3-432b-a110-b3142a4a3ac1.png"
+                    alt="2026-2027 Tournament Schedule"
+                    imageWidth={1600}
+                    imageFit="scale-down"
+                    imageQuality={90}
+                    className="mx-auto w-full max-w-2xl rounded-lg 2xl:max-w-none"
+                  />
+                ) : (
+                  <p>Schedule coming soon</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <EventScheduleCard eventId={event.id} eventStatus={event.status} />
+        )}
       </div>
 
       <div

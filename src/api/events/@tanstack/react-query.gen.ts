@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getEventsV1, getEventsV1EventIdRegistrations, getEventsV1Id, type Options, patchEventsV1Id, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations } from '../sdk.gen';
-import type { GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1Response } from '../types.gen';
+import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -139,15 +139,184 @@ export const postEventsV1Mutation = (options?: Partial<Options<PostEventsV1Data>
     return mutationOptions;
 };
 
+export const getEventsV1IdQueryKey = (options: Options<GetEventsV1IdData>) => createQueryKey('getEventsV1Id', options);
+
 /**
- * Manually confirm a registration as paid
+ * Get an event
  *
- * Admin endpoint to mark an unpaid payment-flow registration as paid when the Stripe webhook failed or can no longer be replayed. Sends the confirmation email on first confirm; repeat calls are idempotent. Notifications are best-effort: a 200 response guarantees the registration is paid, not that the email was delivered.
+ * Get one event by id
  */
-export const postEventsV1AdminRegistrationsEventIdEmailConfirmMutation = (options?: Partial<Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>>): UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>> => {
-    const mutationOptions: UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>> = {
+export const getEventsV1IdOptions = (options: Options<GetEventsV1IdData>) => queryOptions<GetEventsV1IdResponse, GetEventsV1IdError, GetEventsV1IdResponse, ReturnType<typeof getEventsV1IdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1Id({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1IdQueryKey(options)
+});
+
+/**
+ * Update an event
+ *
+ * Update an event by id
+ */
+export const patchEventsV1IdMutation = (options?: Partial<Options<PatchEventsV1IdData>>): UseMutationOptions<PatchEventsV1IdResponse, PatchEventsV1IdError, Options<PatchEventsV1IdData>> => {
+    const mutationOptions: UseMutationOptions<PatchEventsV1IdResponse, PatchEventsV1IdError, Options<PatchEventsV1IdData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await postEventsV1AdminRegistrationsEventIdEmailConfirm({
+            const { data } = await patchEventsV1Id({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1TeamsQueryKey = (options?: Options<GetEventsV1TeamsData>) => createQueryKey('getEventsV1Teams', options);
+
+/**
+ * List teams
+ *
+ * Public, name-sorted team directory with cursor pagination.
+ */
+export const getEventsV1TeamsOptions = (options?: Options<GetEventsV1TeamsData>) => queryOptions<GetEventsV1TeamsResponse, GetEventsV1TeamsError, GetEventsV1TeamsResponse, ReturnType<typeof getEventsV1TeamsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1Teams({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1TeamsQueryKey(options)
+});
+
+export const getEventsV1TeamsInfiniteQueryKey = (options?: Options<GetEventsV1TeamsData>): QueryKey<Options<GetEventsV1TeamsData>> => createQueryKey('getEventsV1Teams', options, true);
+
+/**
+ * List teams
+ *
+ * Public, name-sorted team directory with cursor pagination.
+ */
+export const getEventsV1TeamsInfiniteOptions = (options?: Options<GetEventsV1TeamsData>) => {
+    const opts = infiniteQueryOptions<GetEventsV1TeamsResponse, GetEventsV1TeamsError, InfiniteData<GetEventsV1TeamsResponse>, QueryKey<Options<GetEventsV1TeamsData>>, string | Pick<QueryKey<Options<GetEventsV1TeamsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
+    // @ts-ignore
+    {
+        queryFn: async ({ pageParam, queryKey, signal }) => {
+            // @ts-ignore
+            const page: Pick<QueryKey<Options<GetEventsV1TeamsData>>[0], 'body' | 'headers' | 'path' | 'query'> = typeof pageParam === 'object' ? pageParam : {
+                query: {
+                    cursor: pageParam
+                }
+            };
+            const params = createInfiniteParams(queryKey, page);
+            const { data } = await getEventsV1Teams({
+                ...options,
+                ...params,
+                signal,
+                throwOnError: true
+            });
+            return data;
+        },
+        queryKey: getEventsV1TeamsInfiniteQueryKey(options)
+    });
+    return opts as Omit<typeof opts, 'initialData'>;
+};
+
+/**
+ * Create a new team
+ *
+ * Admin endpoint to create a new team (rosters stay empty until player-profiles lands)
+ */
+export const postEventsV1TeamsMutation = (options?: Partial<Options<PostEventsV1TeamsData>>): UseMutationOptions<PostEventsV1TeamsResponse, PostEventsV1TeamsError, Options<PostEventsV1TeamsData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1TeamsResponse, PostEventsV1TeamsError, Options<PostEventsV1TeamsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1Teams({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1TeamsByIdTeamIdQueryKey = (options: Options<GetEventsV1TeamsByIdTeamIdData>) => createQueryKey('getEventsV1TeamsByIdTeamId', options);
+
+/**
+ * Get a team
+ *
+ * Get one team by id. The "by-id" segment is an alternate-lookup segment that avoids the standard library net/http ServeMux ambiguity with the /events/v1/{eventId}/... route family. A two-segment detail route under /events/v1 (e.g. /events/v1/teams/{teamId}) is structurally impossible next to those wildcard-scoped routes: the two patterns overlap on paths such as /events/v1/teams/games and neither is more specific, so ServeMux panics at registration.
+ */
+export const getEventsV1TeamsByIdTeamIdOptions = (options: Options<GetEventsV1TeamsByIdTeamIdData>) => queryOptions<GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, ReturnType<typeof getEventsV1TeamsByIdTeamIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1TeamsByIdTeamId({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1TeamsByIdTeamIdQueryKey(options)
+});
+
+/**
+ * Update a team
+ *
+ * Admin endpoint for optimistic name, home-city, and color updates.
+ */
+export const patchEventsV1TeamsByIdTeamIdMutation = (options?: Partial<Options<PatchEventsV1TeamsByIdTeamIdData>>): UseMutationOptions<PatchEventsV1TeamsByIdTeamIdResponse, PatchEventsV1TeamsByIdTeamIdError, Options<PatchEventsV1TeamsByIdTeamIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchEventsV1TeamsByIdTeamIdResponse, PatchEventsV1TeamsByIdTeamIdError, Options<PatchEventsV1TeamsByIdTeamIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchEventsV1TeamsByIdTeamId({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1EventIdTeamsQueryKey = (options: Options<GetEventsV1EventIdTeamsData>) => createQueryKey('getEventsV1EventIdTeams', options);
+
+/**
+ * List teams participating in an event
+ *
+ * Public list of every participation row for the event, each joined with its team record (colors included).
+ */
+export const getEventsV1EventIdTeamsOptions = (options: Options<GetEventsV1EventIdTeamsData>) => queryOptions<GetEventsV1EventIdTeamsResponse, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, ReturnType<typeof getEventsV1EventIdTeamsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdTeams({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdTeamsQueryKey(options)
+});
+
+/**
+ * Remove a team from an event
+ *
+ * Admin-only. Removes the participation row and its team-history row. Refused when the event is FINALIZED or any game in the event references the team.
+ */
+export const deleteEventsV1EventIdTeamsTeamIdMutation = (options?: Partial<Options<DeleteEventsV1EventIdTeamsTeamIdData>>): UseMutationOptions<DeleteEventsV1EventIdTeamsTeamIdResponse, DeleteEventsV1EventIdTeamsTeamIdError, Options<DeleteEventsV1EventIdTeamsTeamIdData>> => {
+    const mutationOptions: UseMutationOptions<DeleteEventsV1EventIdTeamsTeamIdResponse, DeleteEventsV1EventIdTeamsTeamIdError, Options<DeleteEventsV1EventIdTeamsTeamIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteEventsV1EventIdTeamsTeamId({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -159,14 +328,53 @@ export const postEventsV1AdminRegistrationsEventIdEmailConfirmMutation = (option
 };
 
 /**
- * Resend registration notifications
+ * Seed a CONFIRMED participation (MVP admin bypass)
  *
- * Admin endpoint to resend the confirmation email and mailing-list signup for a paid registration, e.g. when the original send failed. Only paid registrations can be notified; 200 means the email was sent.
+ * MVP-only admin path creating a CONFIRMED participation with an empty roster snapshot plus its team-history row, bypassing the Stage C payment lifecycle. Revisit in Stage C.
  */
-export const postEventsV1AdminRegistrationsEventIdEmailNotifyMutation = (options?: Partial<Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>>): UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>> => {
-    const mutationOptions: UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>> = {
+export const postEventsV1EventIdTeamsTeamIdSeedMutation = (options?: Partial<Options<PostEventsV1EventIdTeamsTeamIdSeedData>>): UseMutationOptions<PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1EventIdTeamsTeamIdSeedError, Options<PostEventsV1EventIdTeamsTeamIdSeedData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1EventIdTeamsTeamIdSeedError, Options<PostEventsV1EventIdTeamsTeamIdSeedData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await postEventsV1AdminRegistrationsEventIdEmailNotify({
+            const { data } = await postEventsV1EventIdTeamsTeamIdSeed({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1EventIdGamesQueryKey = (options: Options<GetEventsV1EventIdGamesData>) => createQueryKey('getEventsV1EventIdGames', options);
+
+/**
+ * Get an event schedule
+ *
+ * Public schedule, QUALIFYING before PLAYOFF with team names joined. Empty until an admin generates it.
+ */
+export const getEventsV1EventIdGamesOptions = (options: Options<GetEventsV1EventIdGamesData>) => queryOptions<GetEventsV1EventIdGamesResponse, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, ReturnType<typeof getEventsV1EventIdGamesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdGames({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdGamesQueryKey(options)
+});
+
+/**
+ * Create a game by hand
+ *
+ * Admin-only. Creates one SCHEDULED QUALIFYING game; gameNo is minted from the event's monotonic high-water mark and is never recycled. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ */
+export const postEventsV1EventIdGamesMutation = (options?: Partial<Options<PostEventsV1EventIdGamesData>>): UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1EventIdGamesResponse, PostEventsV1EventIdGamesError, Options<PostEventsV1EventIdGamesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1EventIdGames({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -178,14 +386,14 @@ export const postEventsV1AdminRegistrationsEventIdEmailNotifyMutation = (options
 };
 
 /**
- * Test email sending
+ * Generate a schedule from CONFIRMED teams
  *
- * Sends a test registration confirmation email to the specified address. Admin only.
+ * Admin-only generate-then-edit start. Round robin emits the whole schedule; Swiss appends one round (defaults to the next ungenerated round). Replace is per-format: unplayed rows (SCHEDULED, BYE, CANCELLED) are swept and regenerated, while recorded results are preserved. A generated game that would overwrite a recorded result is skipped when it is the same pairing, and refused when it is not. The response is the event's schedule after the write: regenerated games plus preserved result rows, in schedule order (phase, then round, then position).
  */
-export const postEventsV1AdminTestEmailMutation = (options?: Partial<Options<PostEventsV1AdminTestEmailData>>): UseMutationOptions<unknown, PostEventsV1AdminTestEmailError, Options<PostEventsV1AdminTestEmailData>> => {
-    const mutationOptions: UseMutationOptions<unknown, PostEventsV1AdminTestEmailError, Options<PostEventsV1AdminTestEmailData>> = {
+export const postEventsV1EventIdGamesGenerateMutation = (options?: Partial<Options<PostEventsV1EventIdGamesGenerateData>>): UseMutationOptions<PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesGenerateError, Options<PostEventsV1EventIdGamesGenerateData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesGenerateError, Options<PostEventsV1EventIdGamesGenerateData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await postEventsV1AdminTestEmail({
+            const { data } = await postEventsV1EventIdGamesGenerate({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -197,14 +405,14 @@ export const postEventsV1AdminTestEmailMutation = (options?: Partial<Options<Pos
 };
 
 /**
- * Test MailerLite integration
+ * Delete a SCHEDULED game
  *
- * Creates a test group in MailerLite and adds the given emails to it. For ByIndividual, each email is added as an individual subscriber. For ByTeam, the first email is the captain and the rest are team players. Names are auto-generated from email prefixes. Admin only.
+ * Admin-only. Deletes an unplayed row (SCHEDULED, BYE, or CANCELLED). A recorded result (COMPLETED, FORFEIT, DOUBLE_FORFEIT) is never deleted.
  */
-export const postEventsV1AdminTestMailerliteMutation = (options?: Partial<Options<PostEventsV1AdminTestMailerliteData>>): UseMutationOptions<PostEventsV1AdminTestMailerliteResponse, PostEventsV1AdminTestMailerliteError, Options<PostEventsV1AdminTestMailerliteData>> => {
-    const mutationOptions: UseMutationOptions<PostEventsV1AdminTestMailerliteResponse, PostEventsV1AdminTestMailerliteError, Options<PostEventsV1AdminTestMailerliteData>> = {
+export const deleteEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<DeleteEventsV1EventIdGamesGameNoData>>): UseMutationOptions<DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdGamesGameNoError, Options<DeleteEventsV1EventIdGamesGameNoData>> => {
+    const mutationOptions: UseMutationOptions<DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdGamesGameNoError, Options<DeleteEventsV1EventIdGamesGameNoData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await postEventsV1AdminTestMailerlite({
+            const { data } = await deleteEventsV1EventIdGamesGameNo({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -214,6 +422,64 @@ export const postEventsV1AdminTestMailerliteMutation = (options?: Partial<Option
     };
     return mutationOptions;
 };
+
+/**
+ * Edit a SCHEDULED game's schedule fields
+ *
+ * Admin schedule edit (round, seq, sides, startTime, notes). Only valid while the game is SCHEDULED; results go through the result endpoint. Both sides must be CONFIRMED participants of the event. Blocked once the event is FINALIZED.
+ */
+export const putEventsV1EventIdGamesGameNoMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> => {
+    const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoError, Options<PutEventsV1EventIdGamesGameNoData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putEventsV1EventIdGamesGameNo({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Enter a game result
+ *
+ * Admin-only. Always takes the full result shape (status, scores, forfeit side); omitted result fields clear. Blocked once the event is FINALIZED.
+ */
+export const putEventsV1EventIdGamesGameNoResultMutation = (options?: Partial<Options<PutEventsV1EventIdGamesGameNoResultData>>): UseMutationOptions<PutEventsV1EventIdGamesGameNoResultResponse, PutEventsV1EventIdGamesGameNoResultError, Options<PutEventsV1EventIdGamesGameNoResultData>> => {
+    const mutationOptions: UseMutationOptions<PutEventsV1EventIdGamesGameNoResultResponse, PutEventsV1EventIdGamesGameNoResultError, Options<PutEventsV1EventIdGamesGameNoResultData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await putEventsV1EventIdGamesGameNoResult({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1EventIdStandingsQueryKey = (options: Options<GetEventsV1EventIdStandingsData>) => createQueryKey('getEventsV1EventIdStandings', options);
+
+/**
+ * Get derived standings
+ *
+ * Public standings derived at read time from COMPLETED/FORFEIT qualifying games. DNS teams trail unranked.
+ */
+export const getEventsV1EventIdStandingsOptions = (options: Options<GetEventsV1EventIdStandingsData>) => queryOptions<GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, ReturnType<typeof getEventsV1EventIdStandingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1EventIdStandings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1EventIdStandingsQueryKey(options)
+});
 
 /**
  * Sign up for an event
@@ -307,35 +573,72 @@ export const postEventsV1EventIdRegistrationsMutation = (options?: Partial<Optio
     return mutationOptions;
 };
 
-export const getEventsV1IdQueryKey = (options: Options<GetEventsV1IdData>) => createQueryKey('getEventsV1Id', options);
-
 /**
- * Get an event
+ * Manually confirm a registration as paid
  *
- * Get one event by id
+ * Admin endpoint to mark an unpaid payment-flow registration as paid when the Stripe webhook failed or can no longer be replayed. Sends the confirmation email on first confirm; repeat calls are idempotent. Notifications are best-effort: a 200 response guarantees the registration is paid, not that the email was delivered.
  */
-export const getEventsV1IdOptions = (options: Options<GetEventsV1IdData>) => queryOptions<GetEventsV1IdResponse, GetEventsV1IdError, GetEventsV1IdResponse, ReturnType<typeof getEventsV1IdQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getEventsV1Id({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: getEventsV1IdQueryKey(options)
-});
-
-/**
- * Update an event
- *
- * Update an event by id
- */
-export const patchEventsV1IdMutation = (options?: Partial<Options<PatchEventsV1IdData>>): UseMutationOptions<PatchEventsV1IdResponse, PatchEventsV1IdError, Options<PatchEventsV1IdData>> => {
-    const mutationOptions: UseMutationOptions<PatchEventsV1IdResponse, PatchEventsV1IdError, Options<PatchEventsV1IdData>> = {
+export const postEventsV1AdminRegistrationsEventIdEmailConfirmMutation = (options?: Partial<Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>>): UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, Options<PostEventsV1AdminRegistrationsEventIdEmailConfirmData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await patchEventsV1Id({
+            const { data } = await postEventsV1AdminRegistrationsEventIdEmailConfirm({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Resend registration notifications
+ *
+ * Admin endpoint to resend the confirmation email and mailing-list signup for a paid registration, e.g. when the original send failed. Only paid registrations can be notified; 200 means the email was sent.
+ */
+export const postEventsV1AdminRegistrationsEventIdEmailNotifyMutation = (options?: Partial<Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>>): UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, Options<PostEventsV1AdminRegistrationsEventIdEmailNotifyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1AdminRegistrationsEventIdEmailNotify({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Test email sending
+ *
+ * Sends a test registration confirmation email to the specified address. Admin only.
+ */
+export const postEventsV1AdminTestEmailMutation = (options?: Partial<Options<PostEventsV1AdminTestEmailData>>): UseMutationOptions<unknown, PostEventsV1AdminTestEmailError, Options<PostEventsV1AdminTestEmailData>> => {
+    const mutationOptions: UseMutationOptions<unknown, PostEventsV1AdminTestEmailError, Options<PostEventsV1AdminTestEmailData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1AdminTestEmail({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Test MailerLite integration
+ *
+ * Creates a test group in MailerLite and adds the given emails to it. For ByIndividual, each email is added as an individual subscriber. For ByTeam, the first email is the captain and the rest are team players. Names are auto-generated from email prefixes. Admin only.
+ */
+export const postEventsV1AdminTestMailerliteMutation = (options?: Partial<Options<PostEventsV1AdminTestMailerliteData>>): UseMutationOptions<PostEventsV1AdminTestMailerliteResponse, PostEventsV1AdminTestMailerliteError, Options<PostEventsV1AdminTestMailerliteData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1AdminTestMailerliteResponse, PostEventsV1AdminTestMailerliteError, Options<PostEventsV1AdminTestMailerliteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1AdminTestMailerlite({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

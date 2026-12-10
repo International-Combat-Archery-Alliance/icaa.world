@@ -6,23 +6,63 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  getEventsV1EventIdGamesOptions,
+  getEventsV1EventIdGamesQueryKey,
   getEventsV1EventIdRegistrationsInfiniteOptions,
+  getEventsV1EventIdStandingsOptions,
+  getEventsV1EventIdStandingsQueryKey,
   getEventsV1IdOptions,
   getEventsV1IdQueryKey,
   getEventsV1InfiniteOptions,
   patchEventsV1IdMutation,
+  postEventsV1EventIdGamesGenerateMutation,
   postEventsV1EventIdRegistrationsMutation,
   postEventsV1Mutation,
+  putEventsV1EventIdGamesGameNoResultMutation,
 } from '@/api/events/@tanstack/react-query.gen';
 import { client } from '@/api/events/client.gen';
 import '@/context/eventQueryClientContext';
 import type {
   Event,
+  Game,
   GetEventsV1EventIdRegistrationsResponse,
   GetEventsV1Response,
+  Standing,
 } from '@/api/events';
 
-export type { Event };
+export type { Event, Game, Standing };
+
+const LIVE_REVALIDATE_MS = 15000;
+
+export function liveRevalidateInterval(eventStatus: Event['status']) {
+  return eventStatus === 'IN_PROGRESS' ? LIVE_REVALIDATE_MS : false;
+}
+
+export function useGetGames(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdGamesOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
+
+export function useGetStandings(
+  eventId: string | undefined,
+  refetchInterval: number | false = false,
+) {
+  return useQuery({
+    ...getEventsV1EventIdStandingsOptions({
+      path: { eventId: eventId ?? '' },
+    }),
+    enabled: !!eventId,
+    refetchInterval,
+  });
+}
 
 export function useGetEvent(eventId: string | undefined) {
   return useQuery({
@@ -101,4 +141,25 @@ export function useGetRegistrations(
 
 export function useUpdateEvent() {
   return useMutation(patchEventsV1IdMutation());
+}
+
+export function useGenerateSchedule() {
+  return useMutation(postEventsV1EventIdGamesGenerateMutation());
+}
+
+export function useUpdateGameScore() {
+  return useMutation(putEventsV1EventIdGamesGameNoResultMutation());
+}
+
+export function useInvalidateEventSchedule() {
+  const tanstackClient = useQueryClient();
+
+  return (eventId: string) => {
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdGamesQueryKey({ path: { eventId } }),
+    });
+    void tanstackClient.invalidateQueries({
+      queryKey: getEventsV1EventIdStandingsQueryKey({ path: { eventId } }),
+    });
+  };
 }
