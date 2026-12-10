@@ -17,6 +17,7 @@ import {
   useGetEvents,
   useUpdateEventDataAfterMutate,
 } from '@/hooks/useEvent';
+import { useQueryParamState } from '@/hooks/useQueryParamState';
 import {
   Card,
   CardContent,
@@ -33,6 +34,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import EventRegistrationTable from '@/components/EventRegistrationTable';
+import { AdminEventTeams } from '@/components/AdminEventTeams';
+import { AdminScheduleConsole } from '@/components/AdminScheduleConsole';
+import { AdminTeamsManager } from '@/components/AdminTeamsManager';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -69,15 +73,41 @@ import {
   KeyRound,
   PanelLeftClose,
   PanelLeftOpen,
+  Shield,
+  Trophy,
+  UsersRound,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-const adminTabGroups = [
+type AdminTabId =
+  | 'create-event'
+  | 'edit-event'
+  | 'view-registration'
+  | 'event-teams'
+  | 'teams'
+  | 'schedule'
+  | 'assets'
+  | 'articles'
+  | 'donations'
+  | 'polls'
+  | 'm2m-clients';
+
+interface AdminTab {
+  id: AdminTabId;
+  label: string;
+  icon: LucideIcon;
+}
+
+const adminTabGroups: { label: string; tabs: AdminTab[] }[] = [
   {
     label: 'Events',
     tabs: [
       { id: 'create-event', label: 'Create Event', icon: CalendarPlus },
       { id: 'edit-event', label: 'Edit Event', icon: CalendarCog },
       { id: 'view-registration', label: 'View Registration', icon: Users },
+      { id: 'event-teams', label: 'Event Teams', icon: UsersRound },
+      { id: 'teams', label: 'Teams', icon: Shield },
+      { id: 'schedule', label: 'Schedule & Scores', icon: Trophy },
     ],
   },
   {
@@ -98,15 +128,13 @@ const adminTabGroups = [
     label: 'System',
     tabs: [{ id: 'm2m-clients', label: 'M2M Clients', icon: KeyRound }],
   },
-] as const;
-
-type AdminTabId = (typeof adminTabGroups)[number]['tabs'][number]['id'];
+];
 
 export function AdminPage() {
   useTitle('Admin Panel - ICAA');
   const location = useLocation();
   const navigate = useNavigate();
-  const [eventId, setEventId] = useState<string | undefined>(undefined);
+  const [eventId, setEventId] = useQueryParamState('event');
   const [donationDateRange, setDonationDateRange] = useState<
     DateRange | undefined
   >(undefined);
@@ -129,7 +157,14 @@ export function AdminPage() {
     : 'create-event';
 
   const handleTabChange = (value: string) => {
-    navigate(`/admin#${value}`, { replace: true });
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: `#${value}`,
+      },
+      { replace: true },
+    );
   };
 
   const toggleNavCollapsed = () => {
@@ -231,7 +266,7 @@ export function AdminPage() {
               <CreateEventForm />
             </TabsContent>
             <TabsContent value="edit-event" className="mt-0">
-              <UpdateEventForm />
+              <UpdateEventForm eventId={eventId} setEventId={setEventId} />
             </TabsContent>
             <TabsContent value="view-registration" className="mt-0">
               <Card>
@@ -243,10 +278,57 @@ export function AdminPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-6">
-                    <SelectEvent setEventId={setEventId} />
+                    <SelectEvent
+                      eventId={eventId}
+                      onEventIdChange={setEventId}
+                    />
                     <SignUpInfoCards eventId={eventId} />
                     <EventRegistrationTable eventId={eventId} />
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="event-teams" className="mt-0">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Event Teams</CardTitle>
+                  <CardDescription>
+                    Select an event to manage its confirmed participants.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                  <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
+                  {eventId ? (
+                    <AdminEventTeams key={eventId} eventId={eventId} />
+                  ) : (
+                    <p className="text-muted-foreground text-sm">
+                      Select an event to manage its teams.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="teams" className="mt-0">
+              <AdminTeamsManager />
+            </TabsContent>
+            <TabsContent value="schedule" className="mt-0">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Schedule &amp; Scores</CardTitle>
+                  <CardDescription>
+                    Select an event to generate its schedule, enter results, and
+                    review standings.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                  <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
+                  {eventId ? (
+                    <AdminScheduleConsole key={eventId} eventId={eventId} />
+                  ) : (
+                    <p className="text-muted-foreground text-sm">
+                      Select an event to manage its schedule.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -376,8 +458,13 @@ function CreateEventForm() {
   );
 }
 
-function UpdateEventForm() {
-  const [eventId, setEventId] = useState<string | undefined>(undefined);
+function UpdateEventForm({
+  eventId,
+  setEventId,
+}: {
+  eventId: string | undefined;
+  setEventId: (value: string) => void;
+}) {
   const [successDialogEventName, setSuccessDialogEventName] = useState('');
 
   const { data } = useGetEvent(eventId);
@@ -391,7 +478,7 @@ function UpdateEventForm() {
         <CardDescription> Select the event to edit</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
-        <SelectEvent setEventId={setEventId} />
+        <SelectEvent eventId={eventId} onEventIdChange={setEventId} />
         <AdminEventForm
           mode={AdminEventMode.EDIT}
           onSuccess={(v) => {
@@ -423,12 +510,18 @@ function UpdateEventForm() {
   );
 }
 
-function SelectEvent({ setEventId }: { setEventId: (v: string) => void }) {
+function SelectEvent({
+  eventId,
+  onEventIdChange,
+}: {
+  eventId: string | undefined;
+  onEventIdChange: (v: string) => void;
+}) {
   // TODO: need to handle pagination
   const { data: events } = useGetEvents();
 
   return (
-    <Select onValueChange={(v) => setEventId(v)}>
+    <Select value={eventId ?? ''} onValueChange={onEventIdChange}>
       <SelectTrigger className="w-[180px] bg-white">
         <SelectValue placeholder="Select an Event" />
       </SelectTrigger>

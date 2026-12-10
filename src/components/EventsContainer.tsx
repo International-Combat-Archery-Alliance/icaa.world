@@ -1,4 +1,5 @@
 import { useGetEvents } from '../hooks/useEvent';
+import { useQueryParamState } from '@/hooks/useQueryParamState';
 import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,7 +9,13 @@ import { cn } from '@/lib/utils';
 import { DateTime } from 'luxon';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+type EventsTab = 'upcoming' | 'past';
+
 const EventsContainer = ({ className }: { className?: string }) => {
+  const [activeTab = 'upcoming', setActiveTab] = useQueryParamState<EventsTab>(
+    'eventsTab',
+    'upcoming',
+  );
   const { data, isPending, error } = useGetEvents();
   const events = data?.pages.flatMap((page) => page.data);
 
@@ -90,7 +97,15 @@ const EventsContainer = ({ className }: { className?: string }) => {
           <span>Events</span>
         </CardTitle>
       </CardHeader>
-      <Tabs defaultValue="upcoming" className="flex flex-grow flex-col">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'upcoming' || value === 'past') {
+            setActiveTab(value);
+          }
+        }}
+        className="flex flex-grow flex-col"
+      >
         <div className="px-6">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>

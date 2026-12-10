@@ -1,0 +1,1269 @@
+import { Fragment, useEffect, useState } from 'react';
+import { Info, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { DateTime } from 'luxon';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  useCreateGame,
+  useDeleteGame,
+  useGenerateSchedule,
+  useGetEventTeams,
+  useGetEvent,
+  useGetGames,
+  useInvalidateEventSchedule,
+  useUpdateEvent,
+  useUpdateEventDataAfterMutate,
+  useUpdateGameSchedule,
+  useUpdateGameScore,
+} from '@/hooks/useEvent';
+import type { Event, Game, Team } from '@/hooks/useEvent';
+import type { Tiebreaker } from '@/api/events';
+import {
+  DEFAULT_TIEBREAKERS,
+  resolveTiebreakers,
+  TIEBREAKER_LABELS,
+  TIEBREAKER_OPTIONS,
+} from '@/lib/tiebreakers';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
+import { groupGamesByRound, roundLabel } from '@/lib/gameSchedule';
+
+interface AdminScheduleConsoleProps {
+  eventId: string;
+}
+
+const RESULT_STATUSES = [
+  'SCHEDULED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'FORFEIT',
+  'DOUBLE_FORFEIT',
+  'CANCELLED',
+] as const;
+
+const RESULT_STATUS_LABELS: Record<(typeof RESULT_STATUSES)[number], string> = {
+  SCHEDULED: 'Scheduled',
+  IN_PROGRESS: 'Live',
+  COMPLETED: 'Completed',
+  FORFEIT: 'Forfeit',
+  DOUBLE_FORFEIT: 'Double forfeit',
+  CANCELLED: 'Cancelled',
+};
+
+const DELETABLE_STATUSES = new Set(['SCHEDULED', 'BYE', 'CANCELLED']);
+
+const EVENT_STATUS_LABELS: Record<string, string> = {
+  OPENED: 'Opened',
+  IN_PROGRESS: 'In progress',
+  FINALIZED: 'Finalized',
+};
+
+function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
+  const invalidateSchedule = useInvalidateEventSchedule();
+  const { data: gamesData, isLoading: gamesLoading } = useGetGames(
+    eventId,
+    false,
+  );
+  const { data: eventData, refetch: refetchEvent } = useGetEvent(eventId);
+  const updateEvent = useUpdateEvent();
+  const updateEventCache = useUpdateEventDataAfterMutate();
+  const { data: eventTeamsData } = useGetEventTeams(eventId);
+  const generateMutation = useGenerateSchedule();
+  const deleteMutation = useDeleteGame();
+
+  const [format, setFormat] = useState<'ROUND_ROBIN' | 'SWISS'>('ROUND_ROBIN');
+  const [mirror, setMirror] = useState(false);
+  const [round, setRound] = useState('');
+  const [replace, setReplace] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [generatedCount, setGeneratedCount] = useState<number | null>(null);
+  // undefined = closed, null = create, Game = edit
+  const [editorGame, setEditorGame] = useState<Game | null | undefined>(
+    undefined,
+  );
+  const [deletingGame, setDeletingGame] = useState<Game | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
+  const [finalizePending, setFinalizePending] = useState(false);
+  const [finalizeMessage, setFinalizeMessage] = useState<string | null>(null);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
+
+  const teams: Team[] = eventTeamsData?.teams.map((item) => item.team) ?? [];
+
+  const rounds = groupGamesByRound(gamesData?.games ?? []);
+  const qualifyingGames = (gamesData?.games ?? []).filter(
+    (game) => game.phase === 'QUALIFYING',
+  );
+  const maxRound = qualifyingGames.reduce(
+    (max, game) => Math.max(max, game.round),
+    0,
+  );
+  const nextRound = maxRound + 1;
+  const unresolvedInLatestRound = qualifyingGames.filter(
+    (game) =>
+      game.round === maxRound &&
+      (game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS'),
+  ).length;
+  const defaultRound = maxRound || 1;
+  const defaultSeq =
+    qualifyingGames
+      .filter((game) => game.round === defaultRound)
+      .reduce((max, game) => Math.max(max, game.seq), 0) + 1;
+
+  const currentEvent = eventData?.event;
+  const eventStatus = currentEvent?.status ?? 'OPENED';
+  const isFinalized = eventStatus === 'FINALIZED';
+  const totalGames = gamesData?.games.length ?? 0;
+  const unresolvedGames = (gamesData?.games ?? []).filter(
+    (game) => game.status === 'SCHEDULED' || game.status === 'IN_PROGRESS',
+  ).length;
+  const canFinalize =
+    currentEvent !== undefined &&
+    !isFinalized &&
+    !gamesLoading &&
+    gamesData !== undefined &&
+    totalGames > 0 &&
+    unresolvedGames === 0;
+
+  const onFinalize = async () => {
+    setFinalizeError(null);
+    setFinalizeMessage(null);
+    setFinalizePending(true);
+    try {
+      // PATCH is a full event replacement. Refetch first so this tab cannot
+      // overwrite edits (including a concurrent finalize) made since load.
+      const latest = await refetchEvent();
+      const latestEvent = latest.data?.event;
+      if (!latestEvent) {
+        setFinalizeError('Could not refresh the event. Try again.');
+        return;
+      }
+      if (latestEvent.status === 'FINALIZED') {
+        updateEventCache(latestEvent);
+        setFinalizeDialogOpen(false);
+        setFinalizeMessage('This event is already finalized.');
+        return;
+      }
+
+      const body = {
+        name: latestEvent.name,
+        location: latestEvent.location,
+        timeZone: latestEvent.timeZone,
+        startTime: latestEvent.startTime,
+        endTime: latestEvent.endTime,
+        registrationCloseTime: latestEvent.registrationCloseTime,
+        registrationOptions: latestEvent.registrationOptions,
+        allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+        status: 'FINALIZED',
+        tiebreakers: latestEvent.tiebreakers,
+        rulesDocLink: latestEvent.rulesDocLink,
+        imageName: latestEvent.imageName,
+        media: latestEvent.media,
+      } as Event;
+
+      const response = await updateEvent.mutateAsync({
+        body,
+        path: { id: latestEvent.id },
+      });
+      updateEventCache(response.event);
+      invalidateSchedule(eventId);
+      setFinalizeDialogOpen(false);
+      setFinalizeMessage(
+        'Event finalized. Schedule and results are now locked.',
+      );
+    } catch (error) {
+      setFinalizeError(
+        error instanceof Error
+          ? error.message
+          : 'Finalize refused. Resolve remaining games and try again.',
+      );
+      // A refused finalize usually means the schedule changed under us.
+      invalidateSchedule(eventId);
+      void refetchEvent();
+    } finally {
+      setFinalizePending(false);
+    }
+  };
+
+  const onGenerate = () => {
+    setGenerateError(null);
+    setGeneratedCount(null);
+    generateMutation.mutate(
+      {
+        path: { eventId },
+        body: {
+          format,
+          mirror: format === 'ROUND_ROBIN' ? mirror : undefined,
+          round: format === 'SWISS' && round !== '' ? Number(round) : undefined,
+          replace: replace ? true : undefined,
+        },
+      },
+      {
+        onSuccess: (response) => {
+          setGeneratedCount(response.games?.length ?? 0);
+          invalidateSchedule(eventId);
+        },
+        onError: (error) => {
+          setGenerateError(
+            error instanceof Error
+              ? error.message
+              : 'Generation refused. Check event state and replace flag.',
+          );
+        },
+      },
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!deletingGame) return;
+    setDeleteError(null);
+    deleteMutation.mutate(
+      { path: { eventId, gameNo: deletingGame.gameNo } },
+      {
+        onSuccess: () => {
+          invalidateSchedule(eventId);
+          setDeletingGame(null);
+        },
+        onError: (error) => {
+          setDeleteError(
+            error instanceof Error ? error.message : 'Delete refused.',
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Generate schedule</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row">
+            <label
+              className="flex flex-col gap-1 text-sm"
+              htmlFor="schedule-format"
+            >
+              Format
+              <Select
+                value={format}
+                onValueChange={(value) =>
+                  setFormat(value as 'ROUND_ROBIN' | 'SWISS')
+                }
+                disabled={isFinalized}
+              >
+                <SelectTrigger id="schedule-format">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ROUND_ROBIN">Round robin</SelectItem>
+                  <SelectItem value="SWISS">Swiss (one round)</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            {format === 'ROUND_ROBIN' ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={mirror}
+                  onChange={(event) => setMirror(event.target.checked)}
+                  disabled={isFinalized}
+                />
+                Mirror (home/away reversed second leg)
+              </label>
+            ) : (
+              <label
+                className="flex flex-col gap-1 text-sm"
+                htmlFor="swiss-round"
+              >
+                Round (blank for next)
+                <Input
+                  id="swiss-round"
+                  type="number"
+                  min={1}
+                  value={round}
+                  onChange={(event) => setRound(event.target.value)}
+                  className="w-32"
+                  disabled={isFinalized}
+                />
+              </label>
+            )}
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={replace}
+                onChange={(event) => setReplace(event.target.checked)}
+                disabled={isFinalized}
+              />
+              Replace unplayed games (keeps recorded results)
+            </label>
+          </div>
+          {format === 'SWISS' ? (
+            <div className="space-y-1 text-sm">
+              <p className="text-muted-foreground">
+                Swiss is generated one round at a time from prior results. Enter
+                or confirm every score in the current round, then generate again
+                with Round blank to pair round {nextRound}.
+              </p>
+              {unresolvedInLatestRound > 0 ? (
+                <p className="text-amber-700">
+                  Round {maxRound} still has {unresolvedInLatestRound}{' '}
+                  unresolved game{unresolvedInLatestRound === 1 ? '' : 's'}.
+                  Generating the next round now will pair from incomplete
+                  standings.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex items-center gap-4">
+            <Button
+              onClick={onGenerate}
+              disabled={isFinalized || generateMutation.isPending}
+            >
+              {generateMutation.isPending ? 'Generating…' : 'Generate'}
+            </Button>
+            {generatedCount !== null ? (
+              <p className="text-sm">Generated {generatedCount} games.</p>
+            ) : null}
+            {generateError !== null ? (
+              <p className="text-destructive text-sm">{generateError}</p>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+      <TiebreakerEditor eventId={eventId} />
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle className="text-primary">Games &amp; scores</CardTitle>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setEditorGame(null)}
+            disabled={isFinalized}
+          >
+            <Plus />
+            Add game
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {gamesLoading ? (
+            <Skeleton className="h-32 w-full" />
+          ) : (gamesData?.games ?? []).length === 0 ? (
+            <p>No schedule yet</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">Game</TableHead>
+                  <TableHead>Home</TableHead>
+                  <TableHead>Away</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Home score</TableHead>
+                  <TableHead>Away score</TableHead>
+                  <TableHead>Forfeit</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rounds.map((group) => (
+                  <Fragment key={group.key}>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableCell
+                        colSpan={8}
+                        className="text-muted-foreground py-2 text-xs font-semibold tracking-wide uppercase"
+                      >
+                        {roundLabel(group)}
+                      </TableCell>
+                    </TableRow>
+                    {group.games.map((game) => (
+                      <ScoreRow
+                        key={game.gameNo}
+                        eventId={eventId}
+                        game={game}
+                        locked={isFinalized}
+                        onEdit={() => setEditorGame(game)}
+                        onDelete={() => {
+                          setDeleteError(null);
+                          setDeletingGame(game);
+                        }}
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Finalize event</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="bg-muted/40 flex gap-3 rounded-md border p-3">
+            <Info className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">What finalizing does</p>
+              <p className="text-muted-foreground">
+                Finalizing marks the event complete and locks its schedule and
+                results. Score entry, schedule generation, and game edits are
+                disabled. All games must be completed or cancelled first, and
+                standings remain visible from the completed games.
+              </p>
+              <p className="text-muted-foreground">
+                Finalization is currently permanent; the event cannot be
+                reopened after this.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Current status:</span>
+            <Badge variant={isFinalized ? 'secondary' : 'outline'}>
+              {EVENT_STATUS_LABELS[eventStatus] ?? eventStatus}
+            </Badge>
+            {isFinalized ? (
+              <span className="text-muted-foreground inline-flex items-center gap-1">
+                <Lock className="h-3.5 w-3.5" />
+                Schedule and results are locked.
+              </span>
+            ) : null}
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {totalGames === 0
+              ? 'Add a schedule before finalizing the event.'
+              : unresolvedGames > 0
+                ? `${unresolvedGames} unresolved game${
+                    unresolvedGames === 1 ? '' : 's'
+                  } (scheduled or in progress) must be finished or cancelled before finalizing.`
+                : 'No unresolved games (scheduled or in progress).'}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setFinalizeError(null);
+                setFinalizeMessage(null);
+                setFinalizeDialogOpen(true);
+              }}
+              disabled={!canFinalize || finalizePending}
+            >
+              {finalizePending ? 'Finalizing…' : 'Finalize event'}
+            </Button>
+            {finalizeMessage !== null ? (
+              <p className="text-sm text-green-700">{finalizeMessage}</p>
+            ) : null}
+            {finalizeError !== null ? (
+              <p className="text-destructive text-sm">{finalizeError}</p>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      <GameEditorDialog
+        eventId={eventId}
+        game={editorGame}
+        open={editorGame !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setEditorGame(undefined);
+        }}
+        teams={teams}
+        eventTimeZone={eventData?.event.timeZone}
+        defaultRound={defaultRound}
+        defaultSeq={defaultSeq}
+        onSaved={() => invalidateSchedule(eventId)}
+      />
+
+      <AlertDialog
+        open={deletingGame !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingGame(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete game {deletingGame?.gameNo}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {deletingGame
+                ? `${teamShort(deletingGame, 'sideA')} vs ${teamShort(
+                    deletingGame,
+                    'sideB',
+                  )}, round ${deletingGame.round}. `
+                : ''}
+              Only unplayed games can be deleted. Recorded results are never
+              removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteError !== null ? (
+            <p className="text-destructive text-sm">{deleteError}</p>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                confirmDelete();
+              }}
+            >
+              {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={finalizeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && !finalizePending) setFinalizeDialogOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Finalize event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Finalizing locks the schedule and results for this event. The
+              event cannot be reopened yet. Continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {finalizeError !== null ? (
+            <p className="text-destructive text-sm">{finalizeError}</p>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={finalizePending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={finalizePending}
+              onClick={(event) => {
+                event.preventDefault();
+                void onFinalize();
+              }}
+            >
+              {finalizePending ? 'Finalizing…' : 'Finalize event'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function TiebreakerEditor({ eventId }: { eventId: string }) {
+  const { data, isLoading, isError, refetch } = useGetEvent(eventId);
+  const updateEvent = useUpdateEvent();
+  const updateEventCache = useUpdateEventDataAfterMutate();
+  const [order, setOrder] = useState<Tiebreaker[]>(DEFAULT_TIEBREAKERS);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (data?.event) {
+      setOrder(resolveTiebreakers(data.event.tiebreakers));
+    }
+  }, [data]);
+
+  const event = data?.event;
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-20 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError || !event) {
+    return null;
+  }
+
+  const onSave = async () => {
+    setMessage(null);
+    setError(null);
+    if (new Set(order).size !== order.length) {
+      setError('Each tiebreaker can only be used once.');
+      return;
+    }
+
+    // PATCH is a full event replacement. Refresh first so a stale schedule-tab
+    // snapshot cannot overwrite unrelated edits made since the event loaded.
+    const latest = await refetch();
+    const latestEvent = latest.data?.event;
+    if (!latestEvent) {
+      setError('Could not refresh the event. Try again.');
+      return;
+    }
+
+    const body = {
+      name: latestEvent.name,
+      location: latestEvent.location,
+      timeZone: latestEvent.timeZone,
+      startTime: latestEvent.startTime,
+      endTime: latestEvent.endTime,
+      registrationCloseTime: latestEvent.registrationCloseTime,
+      registrationOptions: latestEvent.registrationOptions,
+      allowedTeamSizeRange: latestEvent.allowedTeamSizeRange,
+      status: latestEvent.status,
+      tiebreakers: order,
+      rulesDocLink: latestEvent.rulesDocLink,
+      imageName: latestEvent.imageName,
+      media: latestEvent.media,
+    } as Event;
+
+    updateEvent.mutate(
+      { body, path: { id: latestEvent.id } },
+      {
+        onSuccess: () => {
+          updateEventCache({ ...latestEvent, tiebreakers: order });
+          setMessage('Tiebreaker order saved.');
+        },
+        onError: (mutationError: unknown) => {
+          setError(
+            mutationError instanceof Error
+              ? mutationError.message
+              : 'Could not save the tiebreaker order.',
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-primary">Standings tiebreakers</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-muted-foreground text-sm">
+          Used for standings sorting and Swiss pairing. Omitted values fall back
+          to Net Points, Wins, Points For, then Team Name.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {order.map((tiebreaker, index) => (
+            <div key={index} className="space-y-2">
+              <Label htmlFor={`tiebreaker-${index}`}>
+                Priority {index + 1}
+              </Label>
+              <Select
+                value={tiebreaker}
+                onValueChange={(value) => {
+                  setOrder((current) => {
+                    const next = [...current];
+                    const existingIndex = next.indexOf(value as Tiebreaker);
+                    if (existingIndex >= 0 && existingIndex !== index) {
+                      next[existingIndex] = current[index];
+                    }
+                    next[index] = value as Tiebreaker;
+                    return next;
+                  });
+                  setMessage(null);
+                  setError(null);
+                }}
+              >
+                <SelectTrigger id={`tiebreaker-${index}`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIEBREAKER_OPTIONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {TIEBREAKER_LABELS[option]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            size="sm"
+            onClick={onSave}
+            disabled={updateEvent.isPending}
+          >
+            {updateEvent.isPending ? 'Saving…' : 'Save tiebreakers'}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setOrder([...DEFAULT_TIEBREAKERS]);
+              setMessage(null);
+              setError(null);
+            }}
+          >
+            Use default
+          </Button>
+          {message !== null ? (
+            <p className="text-sm text-green-700">{message}</p>
+          ) : null}
+          {error !== null ? (
+            <p className="text-destructive text-sm">{error}</p>
+          ) : null}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function teamShort(game: Game, side: 'sideA' | 'sideB'): string {
+  const entry = game[side];
+  if (entry.isBye) {
+    return 'BYE';
+  }
+  return entry.teamName ?? 'TBD';
+}
+
+function ScoreRow({
+  eventId,
+  game,
+  locked,
+  onEdit,
+  onDelete,
+}: {
+  eventId: string;
+  game: Game;
+  locked: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const invalidateSchedule = useInvalidateEventSchedule();
+  const updateMutation = useUpdateGameScore();
+
+  const [status, setStatus] = useState<string>(game.status);
+  const [scoreA, setScoreA] = useState(game.scoreA?.toString() ?? '');
+  const [scoreB, setScoreB] = useState(game.scoreB?.toString() ?? '');
+  const [forfeitSide, setForfeitSide] = useState(game.forfeitSide ?? '');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const bothScoresEntered = scoreA.trim() !== '' && scoreB.trim() !== '';
+  // Resync inputs only when fresh server data arrives (e.g. a sibling
+  // live-poll or another admin saved): background polls with no changes
+  // keep the same version and never clobber drafts.
+  const [syncedVersion, setSyncedVersion] = useState(game.version);
+  useEffect(() => {
+    if (game.version !== syncedVersion) {
+      setStatus(game.status);
+      setScoreA(game.scoreA?.toString() ?? '');
+      setScoreB(game.scoreB?.toString() ?? '');
+      setForfeitSide(game.forfeitSide ?? '');
+      setSyncedVersion(game.version);
+      setSaveError(null);
+    }
+  }, [game, syncedVersion]);
+
+  // Entering both scores is the normal completion path. Keep the status
+  // dropdown in sync so the admin sees the row move to COMPLETED before
+  // saving; clearing a score returns it to SCHEDULED.
+  useEffect(() => {
+    if (status === 'SCHEDULED' && bothScoresEntered) {
+      setStatus('COMPLETED');
+    } else if (status === 'COMPLETED' && !bothScoresEntered) {
+      setStatus('SCHEDULED');
+    }
+  }, [status, bothScoresEntered]);
+
+  if (game.status === 'BYE') {
+    return (
+      <TableRow>
+        <TableCell className="text-center">{game.gameNo}</TableCell>
+        <TableCell>{teamShort(game, 'sideA')}</TableCell>
+        <TableCell>BYE</TableCell>
+        <TableCell>BYE</TableCell>
+        <TableCell>–</TableCell>
+        <TableCell>–</TableCell>
+        <TableCell>–</TableCell>
+        <TableCell>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            title="Delete bye"
+            onClick={onDelete}
+            disabled={locked}
+          >
+            <Trash2 />
+          </Button>
+        </TableCell>
+      </TableRow>
+    );
+  }
+
+  const saveResult = (overrideStatus?: string) => {
+    setSaveError(null);
+    if (overrideStatus === 'COMPLETED' && !bothScoresEntered) {
+      setSaveError('Enter both scores before finishing the game.');
+      return;
+    }
+    let effectiveStatus = overrideStatus ?? status;
+    if (effectiveStatus === 'SCHEDULED' && bothScoresEntered) {
+      effectiveStatus = 'COMPLETED';
+    } else if (effectiveStatus === 'COMPLETED' && !bothScoresEntered) {
+      effectiveStatus = 'SCHEDULED';
+    }
+    setStatus(effectiveStatus);
+    const clearScores =
+      effectiveStatus === 'SCHEDULED' || effectiveStatus === 'CANCELLED';
+    updateMutation.mutate(
+      {
+        path: { eventId, gameNo: game.gameNo },
+        body: {
+          status: effectiveStatus as
+            | 'SCHEDULED'
+            | 'IN_PROGRESS'
+            | 'COMPLETED'
+            | 'FORFEIT'
+            | 'DOUBLE_FORFEIT'
+            | 'CANCELLED'
+            | 'BYE',
+          scoreA: clearScores || scoreA === '' ? null : Number(scoreA),
+          scoreB: clearScores || scoreB === '' ? null : Number(scoreB),
+          forfeitSide:
+            effectiveStatus === 'FORFEIT' && forfeitSide !== ''
+              ? (forfeitSide as 'A' | 'B')
+              : undefined,
+          version: game.version,
+        },
+      },
+      {
+        onSuccess: () => {
+          invalidateSchedule(eventId);
+        },
+        onError: (error) => {
+          invalidateSchedule(eventId);
+          setSaveError(
+            error instanceof Error
+              ? error.message
+              : 'Save refused — check values or refetch for the latest version.',
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <TableRow>
+      <TableCell className="text-center">{game.gameNo}</TableCell>
+      <TableCell>{teamShort(game, 'sideA')}</TableCell>
+      <TableCell>{teamShort(game, 'sideB')}</TableCell>
+      <TableCell>
+        <Select value={status} onValueChange={setStatus} disabled={locked}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RESULT_STATUSES.map((value) => (
+              <SelectItem key={value} value={value}>
+                {RESULT_STATUS_LABELS[value]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </TableCell>
+      <TableCell>
+        <Input
+          type="number"
+          min={0}
+          value={scoreA}
+          onChange={(event) => setScoreA(event.target.value)}
+          className="w-20"
+          disabled={locked}
+        />
+      </TableCell>
+      <TableCell>
+        <Input
+          type="number"
+          min={0}
+          value={scoreB}
+          onChange={(event) => setScoreB(event.target.value)}
+          className="w-20"
+          disabled={locked}
+        />
+      </TableCell>
+      <TableCell>
+        <Select
+          value={forfeitSide === '' ? 'none' : forfeitSide}
+          onValueChange={(value) =>
+            setForfeitSide(value === 'none' ? '' : value)
+          }
+          disabled={locked}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="–" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">–</SelectItem>
+            <SelectItem value="A">Home</SelectItem>
+            <SelectItem value="B">Away</SelectItem>
+          </SelectContent>
+        </Select>
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1">
+            {status === 'SCHEDULED' ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => saveResult('IN_PROGRESS')}
+                disabled={locked || updateMutation.isPending}
+              >
+                Start
+              </Button>
+            ) : null}
+            {status === 'IN_PROGRESS' ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => saveResult('COMPLETED')}
+                disabled={locked || updateMutation.isPending}
+              >
+                Finish
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant={status === 'IN_PROGRESS' ? 'outline' : 'default'}
+              onClick={() => saveResult()}
+              disabled={locked || updateMutation.isPending}
+            >
+              Save
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Edit schedule"
+              onClick={onEdit}
+              disabled={locked || game.status !== 'SCHEDULED'}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              title="Delete game"
+              onClick={onDelete}
+              disabled={locked || !DELETABLE_STATUSES.has(game.status)}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+          {saveError !== null ? (
+            <p className="text-destructive text-xs">{saveError}</p>
+          ) : null}
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function GameEditorDialog({
+  eventId,
+  game,
+  open,
+  onOpenChange,
+  teams,
+  eventTimeZone,
+  defaultRound,
+  defaultSeq,
+  onSaved,
+}: {
+  eventId: string;
+  game: Game | null | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  teams: Team[];
+  eventTimeZone: string | undefined;
+  defaultRound: number;
+  defaultSeq: number;
+  onSaved: () => void;
+}) {
+  const createMutation = useCreateGame();
+  const updateMutation = useUpdateGameSchedule();
+  const [round, setRound] = useState(String(defaultRound));
+  const [seq, setSeq] = useState(String(defaultSeq));
+  const [sideA, setSideA] = useState('');
+  const [sideB, setSideB] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setRound(String(game?.round ?? defaultRound));
+    setSeq(String(game?.seq ?? defaultSeq));
+    setSideA(game?.sideA.teamId ?? '');
+    setSideB(game?.sideB.teamId ?? '');
+    setStartTime(toDateTimeLocal(game?.startTime, eventTimeZone));
+    setNotes(game?.notes ?? '');
+    setError(null);
+  }, [open, game, eventTimeZone, defaultRound, defaultSeq]);
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const onSave = () => {
+    setError(null);
+    const roundNumber = Number(round);
+    const seqNumber = Number(seq);
+    if (
+      !Number.isInteger(roundNumber) ||
+      roundNumber < 1 ||
+      roundNumber > 99 ||
+      !Number.isInteger(seqNumber) ||
+      seqNumber < 1 ||
+      seqNumber > 99
+    ) {
+      setError('Round and position must be whole numbers between 1 and 99.');
+      return;
+    }
+    if (!sideA || !sideB) {
+      setError('Pick a home team and an away team.');
+      return;
+    }
+    if (sideA === sideB) {
+      setError('Home and away must be different teams.');
+      return;
+    }
+
+    const schedule = {
+      round: roundNumber,
+      seq: seqNumber,
+      sideA: { teamId: sideA },
+      sideB: { teamId: sideB },
+      startTime: fromDateTimeLocal(startTime, eventTimeZone),
+      notes: notes.trim() === '' ? null : notes.trim(),
+    };
+    const onSuccess = () => {
+      onOpenChange(false);
+      onSaved();
+    };
+    const onError = (mutationError: unknown) => {
+      setError(
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Save refused.',
+      );
+    };
+
+    if (game) {
+      updateMutation.mutate(
+        {
+          path: { eventId, gameNo: game.gameNo },
+          body: { ...schedule, version: game.version },
+        },
+        { onSuccess, onError },
+      );
+    } else {
+      createMutation.mutate(
+        { path: { eventId }, body: schedule },
+        { onSuccess, onError },
+      );
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>
+            {game ? `Edit game ${game.gameNo}` : 'Add game'}
+          </DialogTitle>
+          <DialogDescription>
+            Home is side A and Away is side B. Schedule edits are only allowed
+            while the game is SCHEDULED.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="game-round">Round</Label>
+            <Input
+              id="game-round"
+              type="number"
+              min={1}
+              max={99}
+              value={round}
+              onChange={(event) => setRound(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-seq">Position in round</Label>
+            <Input
+              id="game-seq"
+              type="number"
+              min={1}
+              max={99}
+              value={seq}
+              onChange={(event) => setSeq(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-home">Home team</Label>
+            <Select value={sideA} onValueChange={setSideA}>
+              <SelectTrigger id="game-home" className="w-full">
+                <SelectValue placeholder="Select home team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    <span className="inline-flex items-center gap-2">
+                      <TeamInitialsBadge
+                        name={team.name}
+                        colors={team.colors}
+                        className="h-5 w-5 text-[9px]"
+                      />
+                      {team.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="game-away">Away team</Label>
+            <Select value={sideB} onValueChange={setSideB}>
+              <SelectTrigger id="game-away" className="w-full">
+                <SelectValue placeholder="Select away team" />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    <span className="inline-flex items-center gap-2">
+                      <TeamInitialsBadge
+                        name={team.name}
+                        colors={team.colors}
+                        className="h-5 w-5 text-[9px]"
+                      />
+                      {team.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="game-start">Start time (optional)</Label>
+            <Input
+              id="game-start"
+              type="datetime-local"
+              value={startTime}
+              onChange={(event) => setStartTime(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="game-notes">Notes (optional)</Label>
+            <Textarea
+              id="game-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Field, court, or scheduling notes"
+            />
+          </div>
+        </div>
+
+        {teams.length === 0 ? (
+          <p className="text-destructive text-sm">
+            No teams are assigned to this event. Add teams in Event Teams first.
+          </p>
+        ) : null}
+        {error !== null ? (
+          <p className="text-destructive text-sm">{error}</p>
+        ) : null}
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            onClick={onSave}
+            disabled={isPending || teams.length === 0}
+          >
+            {isPending ? 'Saving…' : game ? 'Save changes' : 'Add game'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function toDateTimeLocal(
+  value: string | null | undefined,
+  timeZone: string | undefined,
+): string {
+  if (!value) return '';
+  const date = DateTime.fromISO(value, { zone: timeZone });
+  return date.isValid ? date.toFormat("yyyy-MM-dd'T'HH:mm") : '';
+}
+
+function fromDateTimeLocal(
+  value: string,
+  timeZone: string | undefined,
+): string | null {
+  if (value === '') return null;
+  const date = DateTime.fromISO(value, { zone: timeZone });
+  return date.isValid ? date.toUTC().toISO() : null;
+}
+
+export { AdminScheduleConsole };
