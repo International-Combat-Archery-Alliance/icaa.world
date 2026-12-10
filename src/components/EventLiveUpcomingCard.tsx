@@ -18,7 +18,7 @@ function sideLabel(game: Game, side: 'sideA' | 'sideB'): string {
 }
 
 function upcomingGames(games: Game[], eventStatus: Event['status']): Game[] {
-  if (eventStatus !== 'IN_PROGRESS') {
+  if (eventStatus !== 'QUALIFYING' && eventStatus !== 'PLAYOFFS') {
     return [];
   }
 

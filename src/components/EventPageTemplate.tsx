@@ -533,7 +533,7 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     (gamesData?.games ?? []).some((game) => game.phase === 'PLAYOFF');
   const showProjectedBracket =
     !isLegacyScheduleEvent &&
-    event.status === 'IN_PROGRESS' &&
+    event.status === 'QUALIFYING' &&
     !hasOfficialBracket &&
     (event.playoffFieldSize ?? 0) >= 3;
   const rulesDocUrl = event.rulesDocLink

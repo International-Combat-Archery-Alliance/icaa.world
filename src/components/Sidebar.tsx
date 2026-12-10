@@ -1,10 +1,25 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import {
+  CalendarDays,
+  Heart,
+  Home,
+  Mail,
+  MapPin,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Shield,
+  Target,
+  Tv,
+  Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import Login from '@/components/Login';
 import { useUserInfo } from '@/context/userInfoContext';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
   Sheet,
   SheetContent,
@@ -16,22 +31,29 @@ import {
 interface NavItem {
   to: string;
   label: string;
+  icon: LucideIcon;
   adminOnly?: boolean;
 }
 
 const navItems: NavItem[] = [
-  { to: '/', label: 'Home' },
-  { to: '/about-sport', label: 'What is Combat Archery' },
-  { to: '/our-communities', label: 'Where To Play' },
-  { to: '/espn', label: 'ESPN8: All Stars 2026' },
-  { to: '/events', label: 'Events' },
-  { to: '/donate', label: 'Donate' },
-  { to: '/about-icaa', label: 'Who are the ICAA' },
-  { to: '/contact', label: 'Contact Us' },
-  { to: '/admin', label: 'Admin', adminOnly: true },
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/about-sport', label: 'What is Combat Archery', icon: Target },
+  { to: '/our-communities', label: 'Where To Play', icon: MapPin },
+  { to: '/espn', label: 'ESPN8: All Stars 2026', icon: Tv },
+  { to: '/events', label: 'Events', icon: CalendarDays },
+  { to: '/donate', label: 'Donate', icon: Heart },
+  { to: '/about-icaa', label: 'Who are the ICAA', icon: Users },
+  { to: '/contact', label: 'Contact Us', icon: Mail },
+  { to: '/admin', label: 'Admin', icon: Shield, adminOnly: true },
 ];
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({
+  onNavigate,
+  collapsed = false,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const { userInfo, isSuccess } = useUserInfo();
   const location = useLocation();
 
@@ -54,13 +76,20 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           <Link
             to={item.to}
             onClick={onNavigate}
-            className={
+            title={collapsed ? item.label : undefined}
+            aria-label={collapsed ? item.label : undefined}
+            className={cn(
+              'flex items-center border-l-4 text-white transition-colors',
+              collapsed
+                ? 'justify-center px-0 py-3'
+                : 'px-6 py-4 text-lg font-medium',
               isActive(item.to)
-                ? 'block border-l-4 border-[var(--primary)] bg-[var(--primary)]/20 px-6 py-4 text-lg font-bold text-white transition-colors hover:bg-[var(--primary)]/30'
-                : 'block border-l-4 border-transparent px-6 py-4 text-lg font-medium text-white transition-colors hover:bg-[var(--sidebar-accent)]'
-            }
+                ? 'border-[var(--primary)] bg-[var(--primary)]/20 font-bold hover:bg-[var(--primary)]/30'
+                : 'border-transparent hover:bg-[var(--sidebar-accent)]',
+            )}
           >
-            {item.label}
+            {collapsed && <item.icon className="h-5 w-5 shrink-0" />}
+            {!collapsed && <span className="min-w-0">{item.label}</span>}
           </Link>
         </li>
       ))}
@@ -81,7 +110,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export default function Sidebar() {
+interface SidebarProps {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}
+
+export default function Sidebar({
+  collapsed,
+  onToggleCollapsed,
+}: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const openSidebar = () => setIsOpen(true);
@@ -97,19 +134,66 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="fixed top-0 left-0 z-40 hidden h-screen w-64 flex-col bg-[#0a1c4a] md:flex">
-        <div className="flex h-full flex-col py-6">
-          <div className="mb-6 px-6">
-            <Link to="/" className="flex items-center gap-2">
+      <aside
+        className={cn(
+          'fixed top-0 left-0 z-40 hidden h-screen flex-col overflow-hidden bg-[#0a1c4a] transition-[width] duration-200 md:flex',
+          collapsed ? 'w-16' : 'w-64',
+        )}
+      >
+        {collapsed ? (
+          <div className="flex h-full flex-col items-center py-6">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 text-white/80 hover:bg-white/10 hover:text-white"
+              onClick={onToggleCollapsed}
+              title="Show menu"
+              aria-label="Show menu"
+            >
+              <PanelLeftOpen className="h-5 w-5" />
+            </Button>
+            <Link
+              to="/"
+              className="my-4 flex items-center justify-center"
+              title="ICAA home"
+            >
               <img
                 src="/images/logos/ICAA Logo transparent.png"
                 alt="ICAA Logo"
-                className="h-36 w-auto"
+                className="h-10 w-10 object-contain"
               />
             </Link>
+            <nav className="min-h-0 w-full flex-1 overflow-y-auto py-2">
+              <NavLinks collapsed />
+            </nav>
+            <div className="flex w-full justify-center px-3 pt-4">
+              <Login />
+            </div>
           </div>
-          <SidebarContent />
-        </div>
+        ) : (
+          <div className="flex h-full flex-col py-6">
+            <div className="mb-6 flex items-start justify-between gap-2 px-6">
+              <Link to="/" className="flex items-center gap-2">
+                <img
+                  src="/images/logos/ICAA Logo transparent.png"
+                  alt="ICAA Logo"
+                  className="h-36 w-auto"
+                />
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0 text-white/70 hover:bg-white/10 hover:text-white"
+                onClick={onToggleCollapsed}
+                title="Hide menu"
+                aria-label="Hide menu"
+              >
+                <PanelLeftClose className="h-5 w-5" />
+              </Button>
+            </div>
+            <SidebarContent />
+          </div>
+        )}
       </aside>
 
       {/* Mobile Header Bar with Menu */}

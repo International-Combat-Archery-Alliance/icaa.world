@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 
 const routeToHeaderMap: Record<string, string> = {
   '/about-icaa': 'About The ICAA',
@@ -39,7 +40,11 @@ function getHeaderTextForParameterizedRoute(pathname: string): string | null {
   return null;
 }
 
-export default function Header() {
+export default function Header({
+  contentOffsetClass,
+}: {
+  contentOffsetClass: string;
+}) {
   const location = useLocation();
 
   if (location.pathname === '/') {
@@ -55,7 +60,12 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-[#0a1c4a] md:ml-64">
+    <header
+      className={cn(
+        'bg-[#0a1c4a] transition-[margin-left] duration-200',
+        contentOffsetClass,
+      )}
+    >
       <div className="flex items-center justify-center px-4 py-4 md:px-8">
         <h1 className="text-center font-['Montserrat',sans-serif] text-2xl text-[#ff5722] sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl">
           {headerText}
