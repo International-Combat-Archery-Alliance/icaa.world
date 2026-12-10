@@ -841,7 +841,7 @@ function AdminScheduleConsole({ eventId }: AdminScheduleConsoleProps) {
           ) : (gamesData?.games ?? []).length === 0 ? (
             <p>No schedule yet</p>
           ) : (
-            <Table>
+            <Table data-testid="games-table">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12">Game</TableHead>
@@ -1462,7 +1462,11 @@ function ScoreRow({
 
   if (game.status === 'BYE') {
     return (
-      <TableRow>
+      <TableRow
+        data-game-no={game.gameNo}
+        data-phase={game.phase}
+        data-status={game.status}
+      >
         <TableCell className="text-center">{game.gameNo}</TableCell>
         <TableCell>{teamShort(game, 'sideA')}</TableCell>
         <TableCell>{teamShort(game, 'sideB')}</TableCell>
@@ -1540,13 +1544,17 @@ function ScoreRow({
   };
 
   return (
-    <TableRow>
+    <TableRow
+      data-game-no={game.gameNo}
+      data-phase={game.phase}
+      data-status={game.status}
+    >
       <TableCell className="text-center">{game.gameNo}</TableCell>
       <TableCell>{teamShort(game, 'sideA')}</TableCell>
       <TableCell>{teamShort(game, 'sideB')}</TableCell>
       <TableCell>
         <Select value={status} onValueChange={setStatus} disabled={locked}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Game status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -1564,6 +1572,7 @@ function ScoreRow({
           min={0}
           value={scoreA}
           onChange={(event) => setScoreA(event.target.value)}
+          aria-label={`Home score for game ${game.gameNo}`}
           className="w-20"
           disabled={locked}
         />
@@ -1574,6 +1583,7 @@ function ScoreRow({
           min={0}
           value={scoreB}
           onChange={(event) => setScoreB(event.target.value)}
+          aria-label={`Away score for game ${game.gameNo}`}
           className="w-20"
           disabled={locked}
         />
@@ -1586,7 +1596,7 @@ function ScoreRow({
           }
           disabled={locked}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Forfeit side">
             <SelectValue placeholder="–" />
           </SelectTrigger>
           <SelectContent>

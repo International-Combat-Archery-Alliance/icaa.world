@@ -1,0 +1,5 @@
+# Keep `bun test` scoped to unit tests. Playwright specs live under e2e/ and
+# are executed by `bun run test:e2e` (they call test() from @playwright/test,
+# which is not the Bun test runner).
+[test]
+pathIgnorePatterns = ["e2e/**"]
