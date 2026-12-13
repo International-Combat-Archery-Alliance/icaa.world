@@ -39,6 +39,95 @@ export type Bracket = {
     placement: Array<PlayoffPlacement>;
 };
 
+export type Circuit = {
+    defaultPoints: CircuitPoints;
+    /**
+     * Optional public description of the circuit.
+     */
+    description?: string;
+    endDate: string;
+    /**
+     * The circuit's events, ordered by start time. Populated only by the circuit detail endpoint.
+     */
+    readonly events?: Array<Event>;
+    readonly id: string;
+    name: string;
+    startDate: string;
+    status: CircuitStatus;
+    readonly version: number;
+};
+
+export type CircuitCreateRequest = {
+    defaultPoints: CircuitPoints;
+    /**
+     * Optional public description of the circuit.
+     */
+    description?: string;
+    endDate: string;
+    name: string;
+    startDate: string;
+    /**
+     * Initial lifecycle state. Defaults to PLANNED when omitted.
+     */
+    status?: CircuitStatus;
+};
+
+/**
+ * Placement-to-points table. Multiple placements may share the same points value; a placement not listed scores zero.
+ */
+export type CircuitPoints = {
+    [key: string]: number;
+};
+
+export type CircuitStanding = {
+    /**
+     * The team's best finishing position across the circuit's events, or null when it never placed.
+     */
+    bestPlacement: number | null;
+    /**
+     * Total points earned across the circuit's events.
+     */
+    points: number;
+    teamId: string;
+    teamName: string;
+};
+
+/**
+ * Circuit lifecycle state.
+ */
+export type CircuitStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED';
+
+export type CircuitUpdateRequest = {
+    /**
+     * New points table. Omit to keep the current table.
+     */
+    defaultPoints?: CircuitPoints;
+    /**
+     * New description. Omit to keep the current description.
+     */
+    description?: string;
+    /**
+     * New end date. Omit to keep the current end date.
+     */
+    endDate?: string;
+    /**
+     * New circuit name. Omit to keep the current name.
+     */
+    name?: string;
+    /**
+     * New start date. Omit to keep the current start date.
+     */
+    startDate?: string;
+    /**
+     * New lifecycle state. Omit to keep the current status.
+     */
+    status?: CircuitStatus;
+    /**
+     * Expected circuit version for optimistic concurrency.
+     */
+    version: number;
+};
+
 export type CreateGameRequest = {
     matchFormat?: MatchFormat | null;
     notes?: string | null;
@@ -62,6 +151,14 @@ export type Event = {
      * The playoff bracket's champion, if the final has been decided. Server-set; a PATCH cannot change it.
      */
     readonly championTeamId?: string | null;
+    /**
+     * The circuit this event belongs to. Omit or set to null to remove the event from its circuit.
+     */
+    circuitId?: string | null;
+    /**
+     * Points table that replaces the circuit's default for this event. Omit or set to null to use the circuit's default; placements not listed score zero.
+     */
+    circuitPointsOverride?: CircuitPoints;
     endTime: string;
     readonly id: string;
     /**
@@ -712,6 +809,184 @@ export type PostEventsV1AdminTestMailerliteResponses = {
 };
 
 export type PostEventsV1AdminTestMailerliteResponse = PostEventsV1AdminTestMailerliteResponses[keyof PostEventsV1AdminTestMailerliteResponses];
+
+export type GetEventsV1CircuitsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/events/v1/circuits';
+};
+
+export type GetEventsV1CircuitsErrors = {
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1CircuitsError = GetEventsV1CircuitsErrors[keyof GetEventsV1CircuitsErrors];
+
+export type GetEventsV1CircuitsResponses = {
+    /**
+     * The circuits.
+     */
+    200: {
+        circuits: Array<Circuit>;
+    };
+};
+
+export type GetEventsV1CircuitsResponse = GetEventsV1CircuitsResponses[keyof GetEventsV1CircuitsResponses];
+
+export type PostEventsV1CircuitsData = {
+    body: CircuitCreateRequest;
+    path?: never;
+    query?: never;
+    url: '/events/v1/circuits';
+};
+
+export type PostEventsV1CircuitsErrors = {
+    /**
+     * Invalid circuit body, points table, or date range.
+     */
+    400: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PostEventsV1CircuitsError = PostEventsV1CircuitsErrors[keyof PostEventsV1CircuitsErrors];
+
+export type PostEventsV1CircuitsResponses = {
+    /**
+     * The created circuit.
+     */
+    200: Circuit;
+};
+
+export type PostEventsV1CircuitsResponse = PostEventsV1CircuitsResponses[keyof PostEventsV1CircuitsResponses];
+
+export type GetEventsV1CircuitsByIdCircuitIdData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the circuit
+         */
+        circuitId: string;
+    };
+    query?: never;
+    url: '/events/v1/circuits/by-id/{circuitId}';
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdErrors = {
+    /**
+     * Malformed circuit id.
+     */
+    400: Error;
+    /**
+     * Circuit not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdError = GetEventsV1CircuitsByIdCircuitIdErrors[keyof GetEventsV1CircuitsByIdCircuitIdErrors];
+
+export type GetEventsV1CircuitsByIdCircuitIdResponses = {
+    /**
+     * The circuit.
+     */
+    200: {
+        circuit: Circuit;
+    };
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdResponse = GetEventsV1CircuitsByIdCircuitIdResponses[keyof GetEventsV1CircuitsByIdCircuitIdResponses];
+
+export type PatchEventsV1CircuitsByIdCircuitIdData = {
+    body: CircuitUpdateRequest;
+    path: {
+        /**
+         * ID of the circuit
+         */
+        circuitId: string;
+    };
+    query?: never;
+    url: '/events/v1/circuits/by-id/{circuitId}';
+};
+
+export type PatchEventsV1CircuitsByIdCircuitIdErrors = {
+    /**
+     * Malformed circuit id or invalid circuit body.
+     */
+    400: Error;
+    /**
+     * Circuit not found.
+     */
+    404: Error;
+    /**
+     * Concurrent modification; refetch and retry.
+     */
+    409: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type PatchEventsV1CircuitsByIdCircuitIdError = PatchEventsV1CircuitsByIdCircuitIdErrors[keyof PatchEventsV1CircuitsByIdCircuitIdErrors];
+
+export type PatchEventsV1CircuitsByIdCircuitIdResponses = {
+    /**
+     * The updated circuit.
+     */
+    200: Circuit;
+};
+
+export type PatchEventsV1CircuitsByIdCircuitIdResponse = PatchEventsV1CircuitsByIdCircuitIdResponses[keyof PatchEventsV1CircuitsByIdCircuitIdResponses];
+
+export type GetEventsV1CircuitsByIdCircuitIdStandingsData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the circuit
+         */
+        circuitId: string;
+    };
+    query?: never;
+    url: '/events/v1/circuits/by-id/{circuitId}/standings';
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdStandingsErrors = {
+    /**
+     * Malformed circuit id.
+     */
+    400: Error;
+    /**
+     * Circuit not found.
+     */
+    404: Error;
+    /**
+     * Unknown server error.
+     */
+    500: Error;
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdStandingsError = GetEventsV1CircuitsByIdCircuitIdStandingsErrors[keyof GetEventsV1CircuitsByIdCircuitIdStandingsErrors];
+
+export type GetEventsV1CircuitsByIdCircuitIdStandingsResponses = {
+    /**
+     * The circuit standings, best first.
+     */
+    200: {
+        standings: Array<CircuitStanding>;
+    };
+};
+
+export type GetEventsV1CircuitsByIdCircuitIdStandingsResponse = GetEventsV1CircuitsByIdCircuitIdStandingsResponses[keyof GetEventsV1CircuitsByIdCircuitIdStandingsResponses];
 
 export type GetEventsV1TeamsData = {
     body?: never;

@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1EventIdBracket, getEventsV1EventIdBracketProjection, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdPlayoffsGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoFormat, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
-import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdBracketData, GetEventsV1EventIdBracketError, GetEventsV1EventIdBracketProjectionData, GetEventsV1EventIdBracketProjectionError, GetEventsV1EventIdBracketProjectionResponse, GetEventsV1EventIdBracketResponse, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdPlayoffsGenerateData, PostEventsV1EventIdPlayoffsGenerateError, PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoFormatData, PutEventsV1EventIdGamesGameNoFormatError, PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
+import { deleteEventsV1EventIdGamesGameNo, deleteEventsV1EventIdTeamsTeamId, getEventsV1, getEventsV1Circuits, getEventsV1CircuitsByIdCircuitId, getEventsV1CircuitsByIdCircuitIdStandings, getEventsV1EventIdBracket, getEventsV1EventIdBracketProjection, getEventsV1EventIdGames, getEventsV1EventIdRegistrations, getEventsV1EventIdStandings, getEventsV1EventIdTeams, getEventsV1Id, getEventsV1Teams, getEventsV1TeamsByIdTeamId, type Options, patchEventsV1CircuitsByIdCircuitId, patchEventsV1Id, patchEventsV1TeamsByIdTeamId, postEventsV1, postEventsV1AdminRegistrationsEventIdEmailConfirm, postEventsV1AdminRegistrationsEventIdEmailNotify, postEventsV1AdminTestEmail, postEventsV1AdminTestMailerlite, postEventsV1Circuits, postEventsV1EventIdGames, postEventsV1EventIdGamesGenerate, postEventsV1EventIdPlayoffsGenerate, postEventsV1EventIdRegister, postEventsV1EventIdRegistrations, postEventsV1EventIdTeamsTeamIdSeed, postEventsV1Teams, putEventsV1EventIdGamesGameNo, putEventsV1EventIdGamesGameNoFormat, putEventsV1EventIdGamesGameNoResult } from '../sdk.gen';
+import type { DeleteEventsV1EventIdGamesGameNoData, DeleteEventsV1EventIdGamesGameNoError, DeleteEventsV1EventIdGamesGameNoResponse, DeleteEventsV1EventIdTeamsTeamIdData, DeleteEventsV1EventIdTeamsTeamIdError, DeleteEventsV1EventIdTeamsTeamIdResponse, GetEventsV1CircuitsByIdCircuitIdData, GetEventsV1CircuitsByIdCircuitIdError, GetEventsV1CircuitsByIdCircuitIdResponse, GetEventsV1CircuitsByIdCircuitIdStandingsData, GetEventsV1CircuitsByIdCircuitIdStandingsError, GetEventsV1CircuitsByIdCircuitIdStandingsResponse, GetEventsV1CircuitsData, GetEventsV1CircuitsError, GetEventsV1CircuitsResponse, GetEventsV1Data, GetEventsV1Error, GetEventsV1EventIdBracketData, GetEventsV1EventIdBracketError, GetEventsV1EventIdBracketProjectionData, GetEventsV1EventIdBracketProjectionError, GetEventsV1EventIdBracketProjectionResponse, GetEventsV1EventIdBracketResponse, GetEventsV1EventIdGamesData, GetEventsV1EventIdGamesError, GetEventsV1EventIdGamesResponse, GetEventsV1EventIdRegistrationsData, GetEventsV1EventIdRegistrationsError, GetEventsV1EventIdRegistrationsResponse, GetEventsV1EventIdStandingsData, GetEventsV1EventIdStandingsError, GetEventsV1EventIdStandingsResponse, GetEventsV1EventIdTeamsData, GetEventsV1EventIdTeamsError, GetEventsV1EventIdTeamsResponse, GetEventsV1IdData, GetEventsV1IdError, GetEventsV1IdResponse, GetEventsV1Response, GetEventsV1TeamsByIdTeamIdData, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsData, GetEventsV1TeamsError, GetEventsV1TeamsResponse, PatchEventsV1CircuitsByIdCircuitIdData, PatchEventsV1CircuitsByIdCircuitIdError, PatchEventsV1CircuitsByIdCircuitIdResponse, PatchEventsV1IdData, PatchEventsV1IdError, PatchEventsV1IdResponse, PatchEventsV1TeamsByIdTeamIdData, PatchEventsV1TeamsByIdTeamIdError, PatchEventsV1TeamsByIdTeamIdResponse, PostEventsV1AdminRegistrationsEventIdEmailConfirmData, PostEventsV1AdminRegistrationsEventIdEmailConfirmError, PostEventsV1AdminRegistrationsEventIdEmailConfirmResponse, PostEventsV1AdminRegistrationsEventIdEmailNotifyData, PostEventsV1AdminRegistrationsEventIdEmailNotifyError, PostEventsV1AdminRegistrationsEventIdEmailNotifyResponse, PostEventsV1AdminTestEmailData, PostEventsV1AdminTestEmailError, PostEventsV1AdminTestMailerliteData, PostEventsV1AdminTestMailerliteError, PostEventsV1AdminTestMailerliteResponse, PostEventsV1CircuitsData, PostEventsV1CircuitsError, PostEventsV1CircuitsResponse, PostEventsV1Data, PostEventsV1Error, PostEventsV1EventIdGamesData, PostEventsV1EventIdGamesError, PostEventsV1EventIdGamesGenerateData, PostEventsV1EventIdGamesGenerateError, PostEventsV1EventIdGamesGenerateResponse, PostEventsV1EventIdGamesResponse, PostEventsV1EventIdPlayoffsGenerateData, PostEventsV1EventIdPlayoffsGenerateError, PostEventsV1EventIdPlayoffsGenerateResponse, PostEventsV1EventIdRegisterData, PostEventsV1EventIdRegisterError, PostEventsV1EventIdRegisterResponse, PostEventsV1EventIdRegistrationsData, PostEventsV1EventIdRegistrationsError, PostEventsV1EventIdRegistrationsResponse, PostEventsV1EventIdTeamsTeamIdSeedData, PostEventsV1EventIdTeamsTeamIdSeedError, PostEventsV1EventIdTeamsTeamIdSeedResponse, PostEventsV1Response, PostEventsV1TeamsData, PostEventsV1TeamsError, PostEventsV1TeamsResponse, PutEventsV1EventIdGamesGameNoData, PutEventsV1EventIdGamesGameNoError, PutEventsV1EventIdGamesGameNoFormatData, PutEventsV1EventIdGamesGameNoFormatError, PutEventsV1EventIdGamesGameNoFormatResponse, PutEventsV1EventIdGamesGameNoResponse, PutEventsV1EventIdGamesGameNoResultData, PutEventsV1EventIdGamesGameNoResultError, PutEventsV1EventIdGamesGameNoResultResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -215,6 +215,104 @@ export const postEventsV1AdminTestMailerliteMutation = (options?: Partial<Option
     return mutationOptions;
 };
 
+export const getEventsV1CircuitsQueryKey = (options?: Options<GetEventsV1CircuitsData>) => createQueryKey('getEventsV1Circuits', options);
+
+/**
+ * List circuits
+ *
+ * Public list of circuits, earliest start date first.
+ */
+export const getEventsV1CircuitsOptions = (options?: Options<GetEventsV1CircuitsData>) => queryOptions<GetEventsV1CircuitsResponse, GetEventsV1CircuitsError, GetEventsV1CircuitsResponse, ReturnType<typeof getEventsV1CircuitsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1Circuits({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1CircuitsQueryKey(options)
+});
+
+/**
+ * Create a circuit
+ *
+ * Admin endpoint to create a circuit. The server assigns its id and version.
+ */
+export const postEventsV1CircuitsMutation = (options?: Partial<Options<PostEventsV1CircuitsData>>): UseMutationOptions<PostEventsV1CircuitsResponse, PostEventsV1CircuitsError, Options<PostEventsV1CircuitsData>> => {
+    const mutationOptions: UseMutationOptions<PostEventsV1CircuitsResponse, PostEventsV1CircuitsError, Options<PostEventsV1CircuitsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postEventsV1Circuits({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1CircuitsByIdCircuitIdQueryKey = (options: Options<GetEventsV1CircuitsByIdCircuitIdData>) => createQueryKey('getEventsV1CircuitsByIdCircuitId', options);
+
+/**
+ * Get a circuit
+ *
+ * Get one circuit by id, including its events ordered by start time.
+ */
+export const getEventsV1CircuitsByIdCircuitIdOptions = (options: Options<GetEventsV1CircuitsByIdCircuitIdData>) => queryOptions<GetEventsV1CircuitsByIdCircuitIdResponse, GetEventsV1CircuitsByIdCircuitIdError, GetEventsV1CircuitsByIdCircuitIdResponse, ReturnType<typeof getEventsV1CircuitsByIdCircuitIdQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1CircuitsByIdCircuitId({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1CircuitsByIdCircuitIdQueryKey(options)
+});
+
+/**
+ * Update a circuit
+ *
+ * Admin endpoint for optimistic updates to the name, description, dates, status, and points table.
+ */
+export const patchEventsV1CircuitsByIdCircuitIdMutation = (options?: Partial<Options<PatchEventsV1CircuitsByIdCircuitIdData>>): UseMutationOptions<PatchEventsV1CircuitsByIdCircuitIdResponse, PatchEventsV1CircuitsByIdCircuitIdError, Options<PatchEventsV1CircuitsByIdCircuitIdData>> => {
+    const mutationOptions: UseMutationOptions<PatchEventsV1CircuitsByIdCircuitIdResponse, PatchEventsV1CircuitsByIdCircuitIdError, Options<PatchEventsV1CircuitsByIdCircuitIdData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await patchEventsV1CircuitsByIdCircuitId({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getEventsV1CircuitsByIdCircuitIdStandingsQueryKey = (options: Options<GetEventsV1CircuitsByIdCircuitIdStandingsData>) => createQueryKey('getEventsV1CircuitsByIdCircuitIdStandings', options);
+
+/**
+ * Get circuit standings
+ *
+ * Public standings for a circuit, highest total points first. Ties break on best placement, then team name. Points come from the circuit's finalized events.
+ */
+export const getEventsV1CircuitsByIdCircuitIdStandingsOptions = (options: Options<GetEventsV1CircuitsByIdCircuitIdStandingsData>) => queryOptions<GetEventsV1CircuitsByIdCircuitIdStandingsResponse, GetEventsV1CircuitsByIdCircuitIdStandingsError, GetEventsV1CircuitsByIdCircuitIdStandingsResponse, ReturnType<typeof getEventsV1CircuitsByIdCircuitIdStandingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getEventsV1CircuitsByIdCircuitIdStandings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getEventsV1CircuitsByIdCircuitIdStandingsQueryKey(options)
+});
+
 export const getEventsV1TeamsQueryKey = (options?: Options<GetEventsV1TeamsData>) => createQueryKey('getEventsV1Teams', options);
 
 /**
@@ -291,7 +389,7 @@ export const getEventsV1TeamsByIdTeamIdQueryKey = (options: Options<GetEventsV1T
 /**
  * Get a team
  *
- * Get one team by id. The "by-id" segment is an alternate-lookup segment that avoids the standard library net/http ServeMux ambiguity with the /events/v1/{eventId}/... route family. A two-segment detail route under /events/v1 (e.g. /events/v1/teams/{teamId}) is structurally impossible next to those wildcard-scoped routes: the two patterns overlap on paths such as /events/v1/teams/games and neither is more specific, so ServeMux panics at registration.
+ * Get one team by id.
  */
 export const getEventsV1TeamsByIdTeamIdOptions = (options: Options<GetEventsV1TeamsByIdTeamIdData>) => queryOptions<GetEventsV1TeamsByIdTeamIdResponse, GetEventsV1TeamsByIdTeamIdError, GetEventsV1TeamsByIdTeamIdResponse, ReturnType<typeof getEventsV1TeamsByIdTeamIdQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
