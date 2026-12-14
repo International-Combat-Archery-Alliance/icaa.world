@@ -301,7 +301,7 @@ function CircuitEventLink({ event }: { event: Event }) {
   );
 
   return (
-    <div className="hover:bg-accent/50 flex flex-row items-start gap-3 rounded-md border p-3 transition-colors">
+    <div className="hover:bg-accent/50 relative flex flex-row items-start gap-3 rounded-md border p-3 transition-colors">
       {event.imageName ? (
         <AssetImage
           src={event.imageName}
@@ -315,7 +315,7 @@ function CircuitEventLink({ event }: { event: Event }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <Link
             to={`/events/${event.id}/event-details`}
-            className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
+            className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
           >
             {event.name}
           </Link>
@@ -334,14 +334,14 @@ function CircuitEventLink({ event }: { event: Event }) {
         (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
           <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
             {byIndividualOpt !== undefined ? (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="relative z-10">
                 <Link to={`/events/${event.id}/register-free-agent`}>
                   Free Agent Sign Up ({formatMoney(byIndividualOpt.price)})
                 </Link>
               </Button>
             ) : null}
             {byTeamOpt !== undefined ? (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="relative z-10">
                 <Link to={`/events/${event.id}/register-team`}>
                   Team Sign Up ({formatMoney(byTeamOpt.price)})
                 </Link>
