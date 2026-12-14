@@ -64,6 +64,9 @@ const circuitFormSchema = z
       .string()
       .max(1000, 'Description must be at most 1000 characters.'),
     logo: z.string().max(500, 'Logo URL must be at most 500 characters.'),
+    rulesDoc: z
+      .string()
+      .max(500, 'Rules doc URL must be at most 500 characters.'),
     status: z.enum(['PLANNED', 'ACTIVE', 'COMPLETED']),
     startDate: z.string().min(1, 'Start date is required.'),
     endDate: z.string().min(1, 'End date is required.'),
@@ -82,6 +85,11 @@ type CircuitMutationError =
   | PostEventsV1CircuitsError
   | PatchEventsV1CircuitsByIdCircuitIdError;
 
+// Temporary: widen until `bun run codegen` types `rulesDocLink` on the circuit
+// request bodies.
+type CircuitCreateBody = CircuitCreateRequest & { rulesDocLink?: string };
+type CircuitUpdateBody = CircuitUpdateRequest & { rulesDocLink?: string };
+
 interface AdminCircuitFormProps {
   mode: 'create' | 'edit';
   circuit?: Circuit;
@@ -93,6 +101,7 @@ function defaultCircuitFormValues(): CircuitFormValues {
     name: '',
     description: '',
     logo: '',
+    rulesDoc: '',
     status: 'PLANNED',
     startDate: '',
     endDate: '',
@@ -105,6 +114,9 @@ function circuitToFormValues(circuit: Circuit): CircuitFormValues {
     name: circuit.name,
     description: circuit.description ?? '',
     logo: circuit.imageName ?? '',
+    // Temporary: cast until `bun run codegen` types `Circuit.rulesDocLink`.
+    rulesDoc:
+      (circuit as Circuit & { rulesDocLink?: string }).rulesDocLink ?? '',
     status: circuit.status,
     startDate: circuit.startDate.slice(0, 10),
     endDate: circuit.endDate.slice(0, 10),
@@ -126,6 +138,7 @@ export function AdminCircuitForm({
   const { refetch: refetchCircuit } = useGetCircuit(circuit?.id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [logoPickerOpen, setLogoPickerOpen] = useState(false);
+  const [rulesPickerOpen, setRulesPickerOpen] = useState(false);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
@@ -163,7 +176,7 @@ export function AdminCircuitForm({
     const defaultPoints = circuitPointsRowsToRecord(values.defaultPoints);
 
     if (mode === 'create') {
-      const body: CircuitCreateRequest = {
+      const body: CircuitCreateBody = {
         name: values.name,
         description: description || undefined,
         status: values.status,
@@ -171,6 +184,7 @@ export function AdminCircuitForm({
         endDate: toDateTime(values.endDate),
         defaultPoints,
         imageName: values.logo || undefined,
+        rulesDocLink: values.rulesDoc || undefined,
       };
 
       createMutation.mutate(
@@ -190,7 +204,7 @@ export function AdminCircuitForm({
       return;
     }
 
-    const body: CircuitUpdateRequest = {
+    const body: CircuitUpdateBody = {
       version: circuit.version,
       name: values.name,
       description,
@@ -201,6 +215,8 @@ export function AdminCircuitForm({
       // Send the (possibly empty) logo: the partial PATCH keeps omitted fields,
       // so an empty string is what clears it.
       imageName: values.logo,
+      // Send the (possibly empty) rules doc for the same clearing semantics.
+      rulesDocLink: values.rulesDoc,
     };
 
     updateMutation.mutate(
@@ -318,6 +334,43 @@ export function AdminCircuitForm({
                     event.currentTarget.style.display = 'none';
                   }}
                 />
+              ) : null}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="rulesDoc"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Rules Document (link)</FormLabel>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input
+                    {...field}
+                    value={field.value ?? ''}
+                    className="bg-white"
+                  />
+                </FormControl>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRulesPickerOpen(true)}
+                >
+                  Browse Assets
+                </Button>
+              </div>
+              {field.value ? (
+                <a
+                  href={field.value}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 underline"
+                >
+                  Open rules document
+                </a>
               ) : null}
               <FormMessage />
             </FormItem>
@@ -480,6 +533,21 @@ export function AdminCircuitForm({
           }
           folderPath="/Circuit-Logos"
           title="Select Circuit Logo"
+        />
+        <AssetPickerModal
+          open={rulesPickerOpen}
+          onOpenChange={setRulesPickerOpen}
+          onSelect={(url) =>
+            form.setValue('rulesDoc', url, {
+              shouldValidate: true,
+              shouldDirty: true,
+            })
+          }
+          folderPath="/Rules-Docs"
+          accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          title="Select Rules Document"
+          mode="allFiles"
+          uploadPrompt="Click to upload a document"
         />
       </form>
     </Form>
