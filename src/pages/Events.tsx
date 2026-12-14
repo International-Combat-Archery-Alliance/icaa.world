@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { circuitImageName } from '@/lib/circuitLogo';
 
 export default function Events() {
   const eventsQuery = useGetEvents();
@@ -249,20 +250,35 @@ function CircuitCard({
   circuit: Circuit;
   events: Event[];
 }) {
+  const logo = circuitImageName(circuit);
+
   return (
     <Card className="w-full">
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-primary leading-tight text-balance">
-                {circuit.name}
-              </CardTitle>
-              <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
-                {STATUS_LABELS[circuit.status]}
-              </Badge>
+          <div className="flex min-w-0 items-start gap-3">
+            {logo ? (
+              <AssetImage
+                src={logo}
+                alt={`${circuit.name} logo`}
+                imageWidth={320}
+                imageFit="scale-down"
+                className="h-16 w-16 shrink-0 rounded object-contain"
+              />
+            ) : null}
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-primary leading-tight text-balance">
+                  {circuit.name}
+                </CardTitle>
+                <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
+                  {STATUS_LABELS[circuit.status]}
+                </Badge>
+              </div>
+              <CardDescription>
+                {formatCircuitDateRange(circuit)}
+              </CardDescription>
             </div>
-            <CardDescription>{formatCircuitDateRange(circuit)}</CardDescription>
           </div>
           <Button variant="secondary" size="sm" asChild className="self-start">
             <Link to={`/circuits/${circuit.id}`}>View Circuit Standings</Link>
