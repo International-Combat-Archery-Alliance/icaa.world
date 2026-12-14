@@ -50,6 +50,7 @@ lifecycle.
 | `@articles` | Articles create/publish + public article rendering + API contract |
 | `@events`   | Event admin golden path and public event page                     |
 | `@playoffs` | Playoff bracket/contract coverage                                 |
+| `@circuits` | Circuit CRUD + scoring invariants (API contract)                  |
 
 Tags are declared on each test (`test('…', { tag: '@articles' }, …)`) and
 filtered with `--grep`. Projects filter by file name instead:
@@ -157,27 +158,23 @@ up.
 
 ## Event backend ref requirement
 
-The event specs and the playoff UI need the playoff-capable event backend
-branch `andrewmellen/int-65-tournament-write-model-redesign-phases`. The
-default sibling checkout on another branch (e.g. PR #154 tip `9ea1589`) has no
-playoff endpoints and is not sufficient for `@events`/`@playoffs`.
-
-Point the harness at a worktree of that branch instead of switching your main
-checkout:
+`event-registration` `main` now contains the playoff (INT-65) and circuits
+(INT-77..82) work, so the default sibling checkout on `main` is sufficient for
+`@events`/`@playoffs`/`@circuits`. To point the harness at a different backend
+ref — for example while testing an unmerged backend branch — use a detached
+worktree:
 
 ```bash
-git -C ../event-registration worktree add --detach \
-  /tmp/icaa-e2e-event-int65 \
-  origin/andrewmellen/int-65-tournament-write-model-redesign-phases
+git -C ../event-registration worktree add --detach /tmp/icaa-e2e-event <ref>
 
-E2E_EVENT_BACKEND_DIR=/tmp/icaa-e2e-event-int65 bun run test:e2e
+E2E_EVENT_BACKEND_DIR=/tmp/icaa-e2e-event bun run test:e2e
 ```
 
 `E2E_EVENT_BACKEND_DIR` accepts any checkout path; `E2E_BACKEND_ROOT` moves
 the default `<root>/event-registration` / `<root>/articles-api` lookup for
 both backends, and `E2E_ARTICLES_BACKEND_DIR` overrides articles alone. This
-env var is also the hook a future cross-repo CI job would use to test a
-backend branch/ref.
+env var is also the hook the cross-repo circuits CI job uses to pin backend
+refs.
 
 Articles specs only need the articles-api checkout (any branch containing the
 JWKS verification commit), so they run against the plain sibling checkout.
@@ -304,14 +301,15 @@ Open a trace with `bunx playwright show-trace test-results/<test>/trace.zip`.
 
 ## Coverage and limitations
 
-| Spec                         | Covers                                                                                                                                                                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `articles-flow.spec.ts`      | Create + publish an article through the real articles-api with a stub ADMIN JWT, then assert the public `/news/:slug` page renders title, published date, and Editor.js body blocks; the home news feed links to it.              |
-| `articles-flow.api.spec.ts`  | Unauthenticated create → 401 `AuthError`; non-admin token → 401; draft is 404 on the public route; publish sets `publishedAt`, bumps `version`, and the article appears in the public list; duplicate slug → 409 `AlreadyExists`. |
-| `public-smoke.spec.ts`       | Home hero/navigation, about page, events list structure — no seeded data.                                                                                                                                                         |
-| `admin-golden-path.spec.ts`  | Full admin lifecycle through the real UI: create event, four teams, seeded qualifying results, schedule, playoff field size, bracket results, finalize, then the public page.                                                     |
-| `public-event-view.spec.ts`  | Public event details page from an API-seeded finalized event: schedule, final standings, bracket, champion, placements.                                                                                                           |
-| `event-contract.api.spec.ts` | HTTP-only contract: phase enum/PATCH transitions, playoff field size required before generating a bracket, playoff side override validation.                                                                                      |
+| Spec                            | Covers                                                                                                                                                                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `articles-flow.spec.ts`         | Create + publish an article through the real articles-api with a stub ADMIN JWT, then assert the public `/news/:slug` page renders title, published date, and Editor.js body blocks; the home news feed links to it.              |
+| `articles-flow.api.spec.ts`     | Unauthenticated create → 401 `AuthError`; non-admin token → 401; draft is 404 on the public route; publish sets `publishedAt`, bumps `version`, and the article appears in the public list; duplicate slug → 409 `AlreadyExists`. |
+| `public-smoke.spec.ts`          | Home hero/navigation, about page, events list structure — no seeded data.                                                                                                                                                         |
+| `admin-golden-path.spec.ts`     | Full admin lifecycle through the real UI: create event, four teams, seeded qualifying results, schedule, playoff field size, bracket results, finalize, then the public page.                                                     |
+| `public-event-view.spec.ts`     | Public event details page from an API-seeded finalized event: schedule, final standings, bracket, champion, placements.                                                                                                           |
+| `event-contract.api.spec.ts`    | HTTP-only contract: phase enum/PATCH transitions, playoff field size required before generating a bracket, playoff side override validation.                                                                                      |
+| `circuits-contract.api.spec.ts` | HTTP-only contract: circuit create/list/detail + version conflict (409 `Conflict`), and standings scoring invariants (per-event override beats the circuit default; points frozen at finalize).                                   |
 
 Not covered on purpose:
 
@@ -324,10 +322,11 @@ Not covered on purpose:
 Turnstile is used only with Cloudflare's always-passing test site key where a
 local form happens to include it.
 
-There is **no CI workflow yet**. The suite is designed to be run manually or
-nightly later; a future cross-repo job would use `E2E_EVENT_BACKEND_DIR` /
-`E2E_ARTICLES_BACKEND_DIR` to pin backend refs. Wiring that up is
-intentionally out of scope for this harness.
+There is a targeted CI job for the circuits API-contract suite
+(`.github/workflows/ci.yml`, job `e2e-circuits`): it checks out the event and
+articles backends side-by-side (`E2E_EVENT_BACKEND_DIR` /
+`E2E_ARTICLES_BACKEND_DIR`) and runs `bun run test:e2e:circuits`
+(`--project=api --grep @circuits`). The rest of the suite still runs manually.
 
 ## Cleanup
 
