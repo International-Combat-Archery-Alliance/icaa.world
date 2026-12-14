@@ -18,6 +18,9 @@ import {
 import type { Event, Standing } from '@/hooks/useEvent';
 import { resolveTiebreakers, TIEBREAKER_LABELS } from '@/lib/tiebreakers';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
+import { useGetCircuit } from '@/hooks/useCircuits';
+import type { CircuitPoints } from '@/hooks/useCircuits';
+import { cn } from '@/lib/utils';
 
 function TiebreakerTrail({ order }: { order: Event['tiebreakers'] }) {
   return (
@@ -58,6 +61,19 @@ interface EventStandingsCardProps {
   eventStatus: Event['status'];
   hasSchedule: boolean | undefined;
   tiebreakers: Event['tiebreakers'];
+  circuitId?: string | null;
+  circuitPointsOverride?: CircuitPoints;
+}
+
+function placementPoints(
+  placement: number | undefined,
+  override: CircuitPoints | undefined,
+  defaults: CircuitPoints | undefined,
+): number {
+  // An event override replaces the circuit default; unlisted placements score 0.
+  return placement == null
+    ? 0
+    : ((override ?? defaults)?.[String(placement)] ?? 0);
 }
 
 function EventStandingsCard({
@@ -65,11 +81,17 @@ function EventStandingsCard({
   eventStatus,
   hasSchedule,
   tiebreakers,
+  circuitId,
+  circuitPointsOverride,
 }: EventStandingsCardProps) {
   const revalidate = liveRevalidateInterval(eventStatus);
   const { data, isLoading, isError } = useGetStandings(eventId, revalidate);
   const teamColors = useTeamColorMap(eventId);
   const finalized = eventStatus === 'FINALIZED';
+  const showCircuitPoints = finalized && circuitId != null;
+  const { data: circuitData } = useGetCircuit(
+    showCircuitPoints ? (circuitId ?? undefined) : undefined,
+  );
 
   return (
     <Card className="self-start">
@@ -97,6 +119,9 @@ function EventStandingsCard({
                     <TableHead>Net Points</TableHead>
                     <TableHead>Points For</TableHead>
                     <TableHead>Points Against</TableHead>
+                    {showCircuitPoints ? (
+                      <TableHead>Circuit Points</TableHead>
+                    ) : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -116,6 +141,15 @@ function EventStandingsCard({
                       <TableCell>{row.net}</TableCell>
                       <TableCell>{row.pf}</TableCell>
                       <TableCell>{row.pa}</TableCell>
+                      {showCircuitPoints ? (
+                        <TableCell className="font-semibold tabular-nums">
+                          {placementPoints(
+                            row.placement,
+                            circuitPointsOverride,
+                            circuitData?.circuit.defaultPoints,
+                          )}
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -143,7 +177,12 @@ function EventStandingsCard({
                       {recordLabel(row)}
                     </span>
                   </div>
-                  <div className="text-muted-foreground mt-1.5 grid grid-cols-3 gap-2 pl-7 text-xs">
+                  <div
+                    className={cn(
+                      'text-muted-foreground mt-1.5 grid gap-2 pl-7 text-xs',
+                      showCircuitPoints ? 'grid-cols-2' : 'grid-cols-3',
+                    )}
+                  >
                     <span>
                       Net{' '}
                       <span className="text-foreground font-medium tabular-nums">
@@ -162,6 +201,18 @@ function EventStandingsCard({
                         {row.pa}
                       </span>
                     </span>
+                    {showCircuitPoints ? (
+                      <span>
+                        Circuit pts{' '}
+                        <span className="text-foreground font-medium tabular-nums">
+                          {placementPoints(
+                            row.placement,
+                            circuitPointsOverride,
+                            circuitData?.circuit.defaultPoints,
+                          )}
+                        </span>
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               ))}

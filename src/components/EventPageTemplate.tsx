@@ -727,6 +727,8 @@ function EventDetailsTemplate({ event }: { event: Event }) {
             eventStatus={event.status}
             hasSchedule={hasSchedule}
             tiebreakers={event.tiebreakers}
+            circuitId={event.circuitId}
+            circuitPointsOverride={event.circuitPointsOverride}
           />
         )}
 
