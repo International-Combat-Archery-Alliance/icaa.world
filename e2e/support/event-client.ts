@@ -64,6 +64,10 @@ export interface ApiEvent {
   imageName?: string;
   media?: unknown[];
   championTeamId?: string | null;
+  /** Circuit this event belongs to; null/omitted means no circuit. */
+  circuitId?: string | null;
+  /** Placement-to-points table that replaces the circuit default for this event. */
+  circuitPointsOverride?: Record<string, number> | null;
 }
 
 /** The PATCH body: the Event minus every `readOnly` property. */
@@ -237,7 +241,10 @@ export interface EventApiClient {
   getStandings(eventId: string): Promise<ApiStanding[]>;
   getGames(eventId: string): Promise<ApiGame[]>;
   seedQualifyingEvent(teamCount?: number): Promise<QualifyingFixture>;
-  seedFinalizedEvent(teamCount?: number): Promise<FinalizedEventFixture>;
+  seedFinalizedEvent(
+    teamCount?: number,
+    circuit?: { circuitId: string; pointsOverride?: Record<string, number> },
+  ): Promise<FinalizedEventFixture>;
 }
 
 export interface EventApiClientOptions {
@@ -570,7 +577,7 @@ export function createEventClient({
       };
     },
 
-    async seedFinalizedEvent(teamCount = 4) {
+    async seedFinalizedEvent(teamCount = 4, circuit) {
       const qualifying = await client.seedQualifyingEvent(teamCount);
       const eventId = qualifying.event.id;
 
@@ -583,6 +590,15 @@ export function createEventClient({
         throw new Error(
           `Expected event ${eventId} to be PLAYOFFS before finalizing, got ${beforeFinalize.status}`,
         );
+      }
+
+      if (circuit) {
+        await client.patchEvent(eventId, {
+          circuitId: circuit.circuitId,
+          ...(circuit.pointsOverride
+            ? { circuitPointsOverride: circuit.pointsOverride }
+            : {}),
+        });
       }
 
       await client.finalizeEvent(eventId);
