@@ -104,73 +104,103 @@ function EventContent({
     );
   }
 
-  const entries = buildTimeline(events, circuits).sort(
-    (a, b) => entryStartMillis(a) - entryStartMillis(b),
+  const { circuitGroups, standaloneEvents } = groupEventsByCircuit(
+    events,
+    circuits,
   );
-  const current = entries.filter((entry) => !entryHasEnded(entry));
-  const past = entries.filter(entryHasEnded).reverse();
+
+  const current = standaloneEvents
+    .filter((event) => !hasEndedAndClosedRegistration(event))
+    .sort((a, b) => eventStartMillis(a) - eventStartMillis(b));
+  const past = standaloneEvents
+    .filter(hasEndedAndClosedRegistration)
+    .sort((a, b) => eventStartMillis(b) - eventStartMillis(a));
 
   return (
     <div className="space-y-8">
-      {current.length > 0 ? (
+      {circuitGroups.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-primary text-2xl font-semibold">
-            Current Events
-          </h2>
-          <Timeline entries={current} />
+          <h2 className="text-primary text-2xl font-semibold">Circuits</h2>
+          <div className="space-y-4">
+            {circuitGroups.map((group) => (
+              <CircuitCard
+                key={group.circuit.id}
+                circuit={group.circuit}
+                events={group.events}
+              />
+            ))}
+          </div>
         </section>
-      ) : (
-        <p className="text-muted-foreground text-sm">
-          No current events scheduled.
-        </p>
-      )}
+      ) : null}
 
-      {past.length > 0 ? (
+      {standaloneEvents.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-primary text-2xl font-semibold">Past Events</h2>
-          <Timeline entries={past} />
+          <h2 className="text-primary text-2xl font-semibold">Events</h2>
+
+          {current.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-primary text-2xl font-semibold">
+                Current Events
+              </h3>
+              <CardGrid>
+                {current.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </CardGrid>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              No current events scheduled.
+            </p>
+          )}
+
+          {past.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-primary text-2xl font-semibold">
+                Past Events
+              </h3>
+              <CardGrid>
+                {past.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </CardGrid>
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>
   );
 }
 
-/**
- * A circuit and its member events, or a single event outside any circuit.
- */
-type TimelineEntry =
-  | { kind: 'circuit'; circuit: Circuit; events: Event[] }
-  | { kind: 'event'; event: Event };
-
-/**
- * Consecutive events are rendered together in a card grid; a circuit is
- * rendered as a full-width card between them.
- */
-type TimelineBlock =
-  | { kind: 'events'; key: string; events: Event[] }
-  | { kind: 'circuit'; key: string; circuit: Circuit; events: Event[] };
+interface CircuitGroup {
+  circuit: Circuit;
+  events: Event[];
+}
 
 // The circuit list endpoint does not populate `circuit.events`, so circuits
 // are rehydrated by grouping the events that reference them.
-function buildTimeline(events: Event[], circuits: Circuit[]): TimelineEntry[] {
+function groupEventsByCircuit(
+  events: Event[],
+  circuits: Circuit[],
+): { circuitGroups: CircuitGroup[]; standaloneEvents: Event[] } {
   const eventsByCircuitId = new Map<string, Event[]>();
-  const standalone: Event[] = [];
+  const standaloneEvents: Event[] = [];
 
   for (const event of events) {
     if (event.circuitId == null) {
-      standalone.push(event);
-    } else {
-      const members = eventsByCircuitId.get(event.circuitId) ?? [];
-      members.push(event);
-      eventsByCircuitId.set(event.circuitId, members);
+      standaloneEvents.push(event);
+      continue;
     }
+
+    const members = eventsByCircuitId.get(event.circuitId) ?? [];
+    members.push(event);
+    eventsByCircuitId.set(event.circuitId, members);
   }
 
-  const entries: TimelineEntry[] = circuits.map((circuit) => {
+  const circuitGroups = circuits.map((circuit) => {
     const members = eventsByCircuitId.get(circuit.id) ?? [];
     eventsByCircuitId.delete(circuit.id);
     return {
-      kind: 'circuit',
       circuit,
       events: members.sort((a, b) => eventStartMillis(a) - eventStartMillis(b)),
     };
@@ -178,87 +208,14 @@ function buildTimeline(events: Event[], circuits: Circuit[]): TimelineEntry[] {
 
   // Events pointing at a circuit we don't know about still get shown.
   for (const members of eventsByCircuitId.values()) {
-    standalone.push(...members);
+    standaloneEvents.push(...members);
   }
 
-  entries.push(
-    ...standalone.map((event) => ({ kind: 'event' as const, event })),
-  );
-
-  return entries;
+  return { circuitGroups, standaloneEvents };
 }
 
 function eventStartMillis(event: Event): number {
   return DateTime.fromISO(event.startTime, { zone: event.timeZone }).toMillis();
-}
-
-function entryStartMillis(entry: TimelineEntry): number {
-  return entry.kind === 'circuit'
-    ? DateTime.fromISO(entry.circuit.startDate, { zone: 'utc' }).toMillis()
-    : eventStartMillis(entry.event);
-}
-
-function entryHasEnded(entry: TimelineEntry): boolean {
-  if (entry.kind === 'circuit') {
-    return (
-      entry.circuit.status === 'COMPLETED' ||
-      DateTime.fromISO(entry.circuit.endDate, { zone: 'utc' }).endOf('day') <
-        DateTime.now()
-    );
-  }
-
-  return hasEndedAndClosedRegistration(entry.event);
-}
-
-function toBlocks(entries: TimelineEntry[]): TimelineBlock[] {
-  const blocks: TimelineBlock[] = [];
-  let run: Event[] = [];
-
-  const flushRun = () => {
-    if (run.length > 0) {
-      blocks.push({ kind: 'events', key: `events-${run[0].id}`, events: run });
-      run = [];
-    }
-  };
-
-  for (const entry of entries) {
-    if (entry.kind === 'circuit') {
-      flushRun();
-      blocks.push({
-        kind: 'circuit',
-        key: `circuit-${entry.circuit.id}`,
-        circuit: entry.circuit,
-        events: entry.events,
-      });
-    } else {
-      run.push(entry.event);
-    }
-  }
-  flushRun();
-
-  return blocks;
-}
-
-function Timeline({ entries }: { entries: TimelineEntry[] }) {
-  return (
-    <div className="space-y-4">
-      {toBlocks(entries).map((block) =>
-        block.kind === 'circuit' ? (
-          <CircuitCard
-            key={block.key}
-            circuit={block.circuit}
-            events={block.events}
-          />
-        ) : (
-          <CardGrid key={block.key}>
-            {block.events.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </CardGrid>
-        ),
-      )}
-    </div>
-  );
 }
 
 const STATUS_LABELS: Record<CircuitStatus, string> = {
