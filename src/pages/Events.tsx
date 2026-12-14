@@ -291,20 +291,31 @@ function CircuitEventLink({ event }: { event: Event }) {
   return (
     <Link
       to={`/events/${event.id}/event-details`}
-      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-col gap-2 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
+      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-row items-start gap-3 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="min-w-0 font-medium break-words">{event.name}</span>
-        <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]}>
-          {EVENT_STATUS_LABELS[status]}
-        </Badge>
-      </div>
-      <div className="text-muted-foreground space-y-0.5 text-sm">
-        <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
-        <div className="break-words">
-          {event.location.address.city}, {event.location.address.state}
+      {event.imageName ? (
+        <AssetImage
+          src={event.imageName}
+          alt={`${event.name} logo`}
+          imageWidth={128}
+          imageFit="scale-down"
+          className="h-12 w-12 shrink-0 rounded object-contain"
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <span className="min-w-0 font-medium break-words">{event.name}</span>
+          <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]}>
+            {EVENT_STATUS_LABELS[status]}
+          </Badge>
         </div>
-        <div>{event.signUpStats.numTeams} teams</div>
+        <div className="text-muted-foreground space-y-0.5 text-sm">
+          <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
+          <div className="break-words">
+            {event.location.address.city}, {event.location.address.state}
+          </div>
+          <div>{event.signUpStats.numTeams} teams</div>
+        </div>
       </div>
     </Link>
   );
