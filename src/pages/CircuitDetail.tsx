@@ -175,10 +175,7 @@ function CircuitEventCard({ event }: { event: Event }) {
   const state = eventDisplayState(event);
 
   return (
-    <Link
-      to={`/events/${event.id}/event-details`}
-      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex items-center gap-3 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-    >
+    <div className="hover:bg-accent/50 relative flex items-center gap-3 rounded-md border p-3 transition-colors">
       {event.imageName ? (
         <AssetImage
           src={event.imageName}
@@ -189,7 +186,12 @@ function CircuitEventCard({ event }: { event: Event }) {
         />
       ) : null}
       <div className="min-w-0 flex-1">
-        <div className="truncate font-medium">{event.name}</div>
+        <Link
+          to={`/events/${event.id}/event-details`}
+          className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
+        >
+          {event.name}
+        </Link>
         <div className="text-muted-foreground text-xs">
           {date.toLocaleString(DateTime.DATE_MED)}
         </div>
@@ -197,11 +199,16 @@ function CircuitEventCard({ event }: { event: Event }) {
       {state === 'live' ? (
         <LiveBadge className="shrink-0 text-[10px]" />
       ) : state === 'results' ? (
-        <span className="text-muted-foreground shrink-0 text-[10px] font-medium">
-          View Results
-        </span>
+        <Button
+          asChild
+          size="sm"
+          variant="secondary"
+          className="relative z-10 shrink-0"
+        >
+          <Link to={`/events/${event.id}/event-details`}>View Results</Link>
+        </Button>
       ) : null}
-    </Link>
+    </div>
   );
 }
 

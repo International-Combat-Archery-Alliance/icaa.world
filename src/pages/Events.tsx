@@ -297,9 +297,14 @@ function CircuitEventLink({ event }: { event: Event }) {
           {state === 'live' ? (
             <LiveBadge className="shrink-0 text-xs" />
           ) : state === 'results' ? (
-            <span className="text-muted-foreground shrink-0 text-xs font-medium">
-              View Results
-            </span>
+            <Button
+              asChild
+              size="sm"
+              variant="secondary"
+              className="relative z-10 shrink-0"
+            >
+              <Link to={`/events/${event.id}/event-details`}>View Results</Link>
+            </Button>
           ) : null}
         </div>
         <div className="text-muted-foreground space-y-0.5 text-sm">
