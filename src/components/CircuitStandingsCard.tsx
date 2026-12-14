@@ -8,6 +8,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
+import { useAllTeamsColorMap } from '@/hooks/useEvent';
 import type { CircuitStanding } from '@/hooks/useCircuits';
 
 interface CircuitStandingsCardProps {
@@ -22,6 +24,7 @@ function CircuitStandingsCard({
   isError,
 }: CircuitStandingsCardProps) {
   const rows = standings ?? [];
+  const teamColors = useAllTeamsColorMap();
 
   return (
     <Card className="self-start">
@@ -51,7 +54,15 @@ function CircuitStandingsCard({
                   {rows.map((row, index) => (
                     <TableRow key={row.teamId}>
                       <TableCell>{index + 1}</TableCell>
-                      <TableCell>{row.teamName}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <TeamInitialsBadge
+                            name={row.teamName}
+                            colors={teamColors.get(row.teamId)}
+                          />
+                          <span>{row.teamName}</span>
+                        </div>
+                      </TableCell>
                       <TableCell>{row.points}</TableCell>
                       <TableCell>{row.bestPlacement ?? '—'}</TableCell>
                     </TableRow>
@@ -70,6 +81,11 @@ function CircuitStandingsCard({
                     <span className="text-muted-foreground w-5 shrink-0 text-right text-sm tabular-nums">
                       {index + 1}
                     </span>
+                    <TeamInitialsBadge
+                      name={row.teamName}
+                      colors={teamColors.get(row.teamId)}
+                      className="h-5 w-5 text-[9px]"
+                    />
                     <span className="min-w-0 truncate font-medium">
                       {row.teamName}
                     </span>
