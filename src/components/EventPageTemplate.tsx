@@ -14,6 +14,7 @@ import { EventMediaSections } from '@/components/EventMediaSections';
 import { EventScheduleCard } from '@/components/EventScheduleCard';
 import { EventStandingsCard } from '@/components/EventStandingsCard';
 import { EventBracketCard } from '@/components/EventBracketCard';
+import { EventPlacementsCard } from '@/components/EventPlacementsCard';
 import { PdfEmbed } from '@/components/PdfEmbed';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -618,6 +619,15 @@ function EventDetailsTemplate({ event }: { event: Event }) {
         <EventBracketCard eventId={event.id} eventStatus={event.status} />
       ) : null}
 
+      {hasOfficialBracket ? (
+        <EventPlacementsCard
+          eventId={event.id}
+          eventStatus={event.status}
+          circuitId={event.circuitId}
+          circuitPointsOverride={event.circuitPointsOverride}
+        />
+      ) : null}
+
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
         {isLegacyScheduleEvent ? (
           <Card className="h-full">
@@ -727,8 +737,6 @@ function EventDetailsTemplate({ event }: { event: Event }) {
             eventStatus={event.status}
             hasSchedule={hasSchedule}
             tiebreakers={event.tiebreakers}
-            circuitId={event.circuitId}
-            circuitPointsOverride={event.circuitPointsOverride}
           />
         )}
 

@@ -16,7 +16,6 @@ import {
   useTeamColorMap,
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
-import type { PlayoffPlacement } from '@/api/events';
 import {
   buildBracketColumns,
   championSide,
@@ -34,20 +33,6 @@ interface EventBracketCardProps {
   eventStatus: Event['status'];
   mode?: 'official' | 'projected';
 }
-
-const MEDAL_TEXT: Record<number, string> = {
-  1: 'text-amber-600 dark:text-amber-400',
-  2: 'text-slate-500 dark:text-slate-300',
-  3: 'text-amber-800 dark:text-amber-600',
-};
-
-const RANK_BADGE: Record<number, string> = {
-  1: 'bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-400/20 dark:text-amber-200 dark:ring-amber-400/40',
-  2: 'bg-slate-100 text-slate-700 ring-slate-300 dark:bg-slate-300/20 dark:text-slate-200 dark:ring-slate-300/40',
-  3: 'bg-amber-900/10 text-amber-800 ring-amber-800/30 dark:bg-amber-700/30 dark:text-amber-300 dark:ring-amber-600/50',
-};
-
-const DEFAULT_RANK_BADGE = 'bg-muted text-muted-foreground ring-border';
 
 function GameCell({
   game,
@@ -160,58 +145,6 @@ function GameCell({
   );
 }
 
-function PlacementList({
-  placement,
-  teamColors,
-}: {
-  placement: PlayoffPlacement[];
-  teamColors: Map<string, string[]>;
-}) {
-  return (
-    <section
-      aria-label="Final results"
-      className="bg-muted/40 mb-5 rounded-lg border p-3 sm:p-4"
-    >
-      <div className="mb-3 flex items-center gap-2">
-        <Trophy aria-hidden="true" className="size-4 shrink-0 text-amber-500" />
-        <h3 className="text-sm font-semibold tracking-wide uppercase">
-          Final Results
-        </h3>
-      </div>
-      <ol className="divide-y">
-        {placement.map((row) => (
-          <li
-            key={row.teamId}
-            className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
-          >
-            <span
-              className={cn(
-                'inline-grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums ring-1',
-                RANK_BADGE[row.placement] ?? DEFAULT_RANK_BADGE,
-              )}
-            >
-              {row.placement}
-            </span>
-            <TeamInitialsBadge
-              name={row.teamName ?? 'TBD'}
-              colors={teamColors.get(row.teamId)}
-              className="h-7 w-7 text-[11px]"
-            />
-            <span
-              className={cn(
-                'min-w-0 truncate text-sm font-semibold sm:text-base',
-                MEDAL_TEXT[row.placement],
-              )}
-            >
-              {row.teamName ?? 'TBD'}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 function EventBracketCard({
   eventId,
   eventStatus,
@@ -302,10 +235,6 @@ function EventBracketCard({
               <p className="truncate font-semibold">{champion.teamName}</p>
             </div>
           </div>
-        ) : null}
-
-        {mode === 'official' && data && data.placement.length > 0 ? (
-          <PlacementList placement={data.placement} teamColors={teamColors} />
         ) : null}
 
         <div className="overflow-x-auto pb-2">
