@@ -59,7 +59,7 @@ async function req(method, path, body) {
 async function patchEvent(eventId, overrides) {
   const r = await req("GET", `/events/v1/${eventId}`);
   const ev = r.event ?? r;
-  const { id, version, signUpStats, championTeamId, ...writable } = ev;
+  const { id: _id, version: _version, signUpStats: _signUpStats, championTeamId: _championTeamId, ...writable } = ev;
   await req("PATCH", `/events/v1/${eventId}`, { ...writable, ...overrides });
 }
 
