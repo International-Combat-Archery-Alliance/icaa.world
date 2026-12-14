@@ -218,7 +218,7 @@ const EVENT_STATUS_LABELS: Record<NonNullable<Event['status']>, string> = {
   SETUP: 'Registration',
   QUALIFYING: 'Qualifying',
   PLAYOFFS: 'Playoffs',
-  FINALIZED: 'Finalized',
+  FINALIZED: 'Final',
 };
 
 const EVENT_STATUS_BADGE_VARIANTS: Record<
@@ -287,12 +287,21 @@ function CircuitCard({
 function CircuitEventLink({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
   const status = event.status ?? 'SETUP';
+  const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
+    zone: event.timeZone,
+  });
+  // Registration stays open until the close time passes.
+  const isRegistrationOpen = DateTime.now() <= closeRegDate;
+
+  const byIndividualOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByIndividual',
+  );
+  const byTeamOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByTeam',
+  );
 
   return (
-    <Link
-      to={`/events/${event.id}/event-details`}
-      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-row items-start gap-3 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-    >
+    <div className="hover:bg-accent/50 flex flex-row items-start gap-3 rounded-md border p-3 transition-colors">
       {event.imageName ? (
         <AssetImage
           src={event.imageName}
@@ -304,7 +313,12 @@ function CircuitEventLink({ event }: { event: Event }) {
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 font-medium break-words">{event.name}</span>
+          <Link
+            to={`/events/${event.id}/event-details`}
+            className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
+          >
+            {event.name}
+          </Link>
           <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]}>
             {EVENT_STATUS_LABELS[status]}
           </Badge>
@@ -316,8 +330,27 @@ function CircuitEventLink({ event }: { event: Event }) {
           </div>
           <div>{event.signUpStats.numTeams} teams</div>
         </div>
+        {isRegistrationOpen &&
+        (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
+          <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
+            {byIndividualOpt !== undefined ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link to={`/events/${event.id}/register-free-agent`}>
+                  Free Agent Sign Up
+                </Link>
+              </Button>
+            ) : null}
+            {byTeamOpt !== undefined ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link to={`/events/${event.id}/register-team`}>
+                  Team Sign Up
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
-    </Link>
+    </div>
   );
 }
 
