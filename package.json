@@ -7,6 +7,8 @@
     "preview": "vite preview",
     "test:ts": "tsc --noEmit",
     "codegen": "node scripts/codegen.mjs",
+    "seed:demo": "bun run scripts/seed-demo.mjs",
+    "seed:demo:reset": "bun run scripts/seed-demo.mjs --reset",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix --deny-warnings",
     "format": "oxfmt .",
