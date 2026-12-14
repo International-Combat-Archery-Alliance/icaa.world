@@ -334,16 +334,16 @@ function CircuitEventLink({ event }: { event: Event }) {
         (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
           <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
             {byIndividualOpt !== undefined ? (
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm">
                 <Link to={`/events/${event.id}/register-free-agent`}>
-                  Free Agent Sign Up
+                  Free Agent Sign Up ({formatMoney(byIndividualOpt.price)})
                 </Link>
               </Button>
             ) : null}
             {byTeamOpt !== undefined ? (
-              <Button asChild size="sm" variant="secondary">
+              <Button asChild size="sm">
                 <Link to={`/events/${event.id}/register-team`}>
-                  Team Sign Up
+                  Team Sign Up ({formatMoney(byTeamOpt.price)})
                 </Link>
               </Button>
             ) : null}
