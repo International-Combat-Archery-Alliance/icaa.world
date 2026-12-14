@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
 import { formatMoney } from '@/lib/money';
+import { registrationWindow } from '@/lib/registrationWindow';
 import { cn } from '@/lib/utils';
 
 export default function Events() {
@@ -302,11 +303,14 @@ function CircuitCard({
 function CircuitEventLink({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
   const status = event.status ?? 'SETUP';
-  const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
-    zone: event.timeZone,
-  });
-  // Registration stays open until the close time passes.
-  const isRegistrationOpen = DateTime.now() <= closeRegDate;
+  const window = registrationWindow(event);
+  // Temporary: registrationOpenTime is not in the generated SDK yet.
+  const openTimeRaw = (
+    event as Event & { registrationOpenTime?: string | null }
+  ).registrationOpenTime;
+  const openRegDate = openTimeRaw
+    ? DateTime.fromISO(openTimeRaw, { zone: event.timeZone })
+    : null;
 
   const byIndividualOpt = event.registrationOptions.find(
     (e) => e.registrationType === 'ByIndividual',
@@ -345,8 +349,15 @@ function CircuitEventLink({ event }: { event: Event }) {
           </div>
           <div>{event.signUpStats.numTeams} teams</div>
         </div>
-        {isRegistrationOpen &&
-        (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
+        {window === 'not-open' ? (
+          openRegDate ? (
+            <div className="text-muted-foreground mt-2 text-sm">
+              Registration opens{' '}
+              {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
+            </div>
+          ) : null
+        ) : window === 'open' &&
+          (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
           <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
             {byIndividualOpt !== undefined ? (
               <Button asChild size="sm" className="relative z-10">
@@ -384,7 +395,15 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
   const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
     zone: event.timeZone,
   });
-  const isRegistrationClosed = DateTime.now() > closeRegDate;
+  const window = registrationWindow(event);
+  // Temporary: registrationOpenTime is not in the generated SDK yet.
+  const openTimeRaw = (
+    event as Event & { registrationOpenTime?: string | null }
+  ).registrationOpenTime;
+  const openRegDate = openTimeRaw
+    ? DateTime.fromISO(openTimeRaw, { zone: event.timeZone })
+    : null;
+  const isRegistrationClosed = window === 'closed';
   const isEventInPast =
     DateTime.now() > DateTime.fromISO(event.endTime, { zone: event.timeZone });
   const showRegistrationClosed = isRegistrationClosed && !isEventInPast;
@@ -440,11 +459,18 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
       </CardContent>
       {!isEventInPast || !isRegistrationClosed ? (
         <CardFooter className="mt-auto flex flex-col items-stretch gap-2">
-          {showRegistrationClosed ? (
+          {window === 'not-open' ? (
+            openRegDate ? (
+              <p className="text-muted-foreground pt-2 text-center text-sm">
+                Registration opens{' '}
+                {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
+              </p>
+            ) : null
+          ) : showRegistrationClosed ? (
             <p className="text-destructive pt-2 text-center font-semibold">
               Registration has closed
             </p>
-          ) : (
+          ) : window === 'open' ? (
             <>
               {byIndividualOpt !== undefined ? (
                 <Button asChild>
@@ -465,7 +491,7 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
                 {closeRegDate.toLocaleString(DateTime.DATE_HUGE)}
               </p>
             </>
-          )}
+          ) : null}
         </CardFooter>
       ) : null}
     </Card>
