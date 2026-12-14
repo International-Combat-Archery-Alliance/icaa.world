@@ -10,6 +10,7 @@ import { AssetImage } from '@/components/AssetImage';
 import { BackButton } from '@/components/BackButton';
 import { EventDetailsCard } from '@/components/EventRegDetailsCard';
 import { EventLiveUpcomingCard } from '@/components/EventLiveUpcomingCard';
+import { LiveBadge } from '@/components/LiveBadge';
 import { EventMediaSections } from '@/components/EventMediaSections';
 import { EventScheduleCard } from '@/components/EventScheduleCard';
 import { EventStandingsCard } from '@/components/EventStandingsCard';
@@ -27,6 +28,7 @@ import {
   TableRow,
 } from './ui/table';
 import { Button } from './ui/button';
+import { eventDisplayState } from '@/lib/eventState';
 import { formatMoney } from '@/lib/money';
 import { registrationWindow } from '@/lib/registrationWindow';
 import { DateTime } from 'luxon';
@@ -116,6 +118,7 @@ function EventDetailsTemplate({ event }: { event: Event }) {
   const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
     zone: event.timeZone,
   });
+  const state = eventDisplayState(event);
   const window = registrationWindow(event);
   const openRegDate = event.registrationOpenTime
     ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
@@ -555,7 +558,10 @@ function EventDetailsTemplate({ event }: { event: Event }) {
       >
         <Card>
           <CardHeader>
-            <CardTitle className="text-primary">Details</CardTitle>
+            <CardTitle className="text-primary flex items-center gap-2">
+              Details
+              {state === 'live' ? <LiveBadge className="text-xs" /> : null}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <EventDetailsCard event={event} embedded />

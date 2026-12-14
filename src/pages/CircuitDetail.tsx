@@ -1,12 +1,11 @@
-import React from 'react';
 import { useTitle } from 'react-use';
 import { DateTime } from 'luxon';
 import { Link, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/BackButton';
 import { AssetImage } from '@/components/AssetImage';
 import { CircuitStandingsCard } from '@/components/CircuitStandingsCard';
+import { LiveBadge } from '@/components/LiveBadge';
 import { PdfEmbed } from '@/components/PdfEmbed';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,6 +23,7 @@ import {
 } from '@/hooks/useCircuits';
 import type { Event } from '@/hooks/useEvent';
 import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
+import { eventDisplayState } from '@/lib/eventState';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -66,25 +66,6 @@ export default function CircuitDetail() {
     </div>
   );
 }
-
-type EventStatus = NonNullable<Event['status']>;
-
-const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
-  SETUP: 'Registration',
-  QUALIFYING: 'Qualifying',
-  PLAYOFFS: 'Playoffs',
-  FINALIZED: 'Final',
-};
-
-const EVENT_STATUS_BADGE_VARIANTS: Record<
-  EventStatus,
-  React.ComponentProps<typeof Badge>['variant']
-> = {
-  SETUP: 'outline',
-  QUALIFYING: 'secondary',
-  PLAYOFFS: 'secondary',
-  FINALIZED: 'default',
-};
 
 // Circuit dates are calendar dates stored as ISO date-times; format in UTC so
 // they don't shift to the previous day in western time zones.
@@ -191,7 +172,7 @@ function CircuitContent({
 
 function CircuitEventCard({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
-  const status = event.status ?? 'SETUP';
+  const state = eventDisplayState(event);
 
   return (
     <Link
@@ -213,9 +194,13 @@ function CircuitEventCard({ event }: { event: Event }) {
           {date.toLocaleString(DateTime.DATE_MED)}
         </div>
       </div>
-      <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]} className="shrink-0">
-        {EVENT_STATUS_LABELS[status]}
-      </Badge>
+      {state === 'live' ? (
+        <LiveBadge className="shrink-0 text-[10px]" />
+      ) : state === 'results' ? (
+        <span className="text-muted-foreground shrink-0 text-[10px] font-medium">
+          View Results
+        </span>
+      ) : null}
     </Link>
   );
 }

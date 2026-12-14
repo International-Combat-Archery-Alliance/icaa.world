@@ -1,5 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AssetImage } from '@/components/AssetImage';
+import { LiveBadge } from '@/components/LiveBadge';
 import { useGetEvents, type Event } from '@/hooks/useEvent';
 import { useGetCircuits, type Circuit } from '@/hooks/useCircuits';
 import {
@@ -10,11 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { DateTime } from 'luxon';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
+import { eventDisplayState } from '@/lib/eventState';
 import { formatMoney } from '@/lib/money';
 import { registrationWindow } from '@/lib/registrationWindow';
 import { cn } from '@/lib/utils';
@@ -196,23 +197,6 @@ function eventStartMillis(event: Event): number {
   return DateTime.fromISO(event.startTime, { zone: event.timeZone }).toMillis();
 }
 
-const EVENT_STATUS_LABELS: Record<NonNullable<Event['status']>, string> = {
-  SETUP: 'Registration',
-  QUALIFYING: 'Qualifying',
-  PLAYOFFS: 'Playoffs',
-  FINALIZED: 'Final',
-};
-
-const EVENT_STATUS_BADGE_VARIANTS: Record<
-  NonNullable<Event['status']>,
-  ComponentProps<typeof Badge>['variant']
-> = {
-  SETUP: 'outline',
-  QUALIFYING: 'secondary',
-  PLAYOFFS: 'secondary',
-  FINALIZED: 'default',
-};
-
 // Circuit dates are calendar dates stored as ISO date-times; format in UTC so
 // they don't shift to the previous day in western time zones.
 function formatCircuitDateRange(circuit: Circuit): string {
@@ -278,7 +262,7 @@ function CircuitCard({
 
 function CircuitEventLink({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
-  const status = event.status ?? 'SETUP';
+  const state = eventDisplayState(event);
   const window = registrationWindow(event);
   const openRegDate = event.registrationOpenTime
     ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
@@ -310,9 +294,13 @@ function CircuitEventLink({ event }: { event: Event }) {
           >
             {event.name}
           </Link>
-          <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]}>
-            {EVENT_STATUS_LABELS[status]}
-          </Badge>
+          {state === 'live' ? (
+            <LiveBadge className="shrink-0 text-xs" />
+          ) : state === 'results' ? (
+            <span className="text-muted-foreground shrink-0 text-xs font-medium">
+              View Results
+            </span>
+          ) : null}
         </div>
         <div className="text-muted-foreground space-y-0.5 text-sm">
           <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
@@ -364,6 +352,7 @@ function hasEndedAndClosedRegistration(event: Event): boolean {
 
 function EventCard({ event, className }: { event: Event; className?: string }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
+  const state = eventDisplayState(event);
   const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
     zone: event.timeZone,
   });
@@ -417,15 +406,14 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
             })}
           </div>
         </div>
+        {state === 'live' ? <LiveBadge className="mt-2 text-xs" /> : null}
         <Button variant="secondary" asChild className="mt-2">
           <Link to={`/events/${event.id}/event-details`}>
-            {isEventInPast && isRegistrationClosed
-              ? 'View Results'
-              : 'Event Details'}
+            {state === 'results' ? 'View Results' : 'Event Details'}
           </Link>
         </Button>
       </CardContent>
-      {!isEventInPast || !isRegistrationClosed ? (
+      {state === 'upcoming' && (!isEventInPast || !isRegistrationClosed) ? (
         <CardFooter className="mt-auto flex flex-col items-stretch gap-2">
           {window === 'not-open' ? (
             openRegDate ? (
