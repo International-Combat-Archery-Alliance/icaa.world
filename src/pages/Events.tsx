@@ -109,12 +109,16 @@ function EventContent({
     circuits,
   );
 
-  const current = standaloneEvents
-    .filter((event) => !hasEndedAndClosedRegistration(event))
-    .sort((a, b) => eventStartMillis(a) - eventStartMillis(b));
-  const past = standaloneEvents
-    .filter(hasEndedAndClosedRegistration)
-    .sort((a, b) => eventStartMillis(b) - eventStartMillis(a));
+  const standaloneSorted = [...standaloneEvents].sort((a, b) => {
+    const aEnded = hasEndedAndClosedRegistration(a);
+    const bEnded = hasEndedAndClosedRegistration(b);
+    if (aEnded !== bEnded) {
+      return aEnded ? 1 : -1;
+    }
+    return aEnded
+      ? eventStartMillis(b) - eventStartMillis(a)
+      : eventStartMillis(a) - eventStartMillis(b);
+  });
 
   return (
     <div className="space-y-8">
@@ -133,39 +137,16 @@ function EventContent({
         </section>
       ) : null}
 
-      {standaloneEvents.length > 0 ? (
+      {standaloneSorted.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-primary text-2xl font-semibold">Events</h2>
-
-          {current.length > 0 ? (
-            <div className="space-y-4">
-              <h3 className="text-primary text-2xl font-semibold">
-                Current Events
-              </h3>
-              <CardGrid>
-                {current.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
-              </CardGrid>
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              No current events scheduled.
-            </p>
-          )}
-
-          {past.length > 0 ? (
-            <div className="space-y-4">
-              <h3 className="text-primary text-2xl font-semibold">
-                Past Events
-              </h3>
-              <CardGrid>
-                {past.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
-              </CardGrid>
-            </div>
-          ) : null}
+          <h2 className="text-primary text-xl font-semibold">
+            {circuitGroups.length > 0 ? 'Other Events' : 'Events'}
+          </h2>
+          <CardGrid>
+            {standaloneSorted.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </CardGrid>
         </section>
       ) : null}
     </div>
@@ -233,6 +214,23 @@ const STATUS_BADGE_VARIANTS: Record<
   COMPLETED: 'secondary',
 };
 
+const EVENT_STATUS_LABELS: Record<NonNullable<Event['status']>, string> = {
+  SETUP: 'Registration',
+  QUALIFYING: 'Qualifying',
+  PLAYOFFS: 'Playoffs',
+  FINALIZED: 'Finalized',
+};
+
+const EVENT_STATUS_BADGE_VARIANTS: Record<
+  NonNullable<Event['status']>,
+  ComponentProps<typeof Badge>['variant']
+> = {
+  SETUP: 'outline',
+  QUALIFYING: 'secondary',
+  PLAYOFFS: 'secondary',
+  FINALIZED: 'default',
+};
+
 // Circuit dates are calendar dates stored as ISO date-times; format in UTC so
 // they don't shift to the previous day in western time zones.
 function formatCircuitDateRange(circuit: Circuit): string {
@@ -288,16 +286,26 @@ function CircuitCard({
 
 function CircuitEventLink({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
+  const status = event.status ?? 'SETUP';
 
   return (
     <Link
       to={`/events/${event.id}/event-details`}
-      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-col gap-1 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-col gap-2 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
     >
-      <span className="min-w-0 font-medium break-words">{event.name}</span>
-      <span className="text-muted-foreground shrink-0 text-sm">
-        {date.toLocaleString(DateTime.DATE_MED)}
-      </span>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="min-w-0 font-medium break-words">{event.name}</span>
+        <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]}>
+          {EVENT_STATUS_LABELS[status]}
+        </Badge>
+      </div>
+      <div className="text-muted-foreground space-y-0.5 text-sm">
+        <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
+        <div className="break-words">
+          {event.location.address.city}, {event.location.address.state}
+        </div>
+        <div>{event.signUpStats.numTeams} teams</div>
+      </div>
     </Link>
   );
 }
