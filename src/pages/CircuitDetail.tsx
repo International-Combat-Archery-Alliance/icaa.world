@@ -22,6 +22,7 @@ import {
   type CircuitStanding,
   type CircuitStatus,
 } from '@/hooks/useCircuits';
+import type { Event } from '@/hooks/useEvent';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -80,6 +81,25 @@ const STATUS_BADGE_VARIANTS: Record<
   COMPLETED: 'secondary',
 };
 
+type EventStatus = NonNullable<Event['status']>;
+
+const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
+  SETUP: 'Registration',
+  QUALIFYING: 'Qualifying',
+  PLAYOFFS: 'Playoffs',
+  FINALIZED: 'Final',
+};
+
+const EVENT_STATUS_BADGE_VARIANTS: Record<
+  EventStatus,
+  React.ComponentProps<typeof Badge>['variant']
+> = {
+  SETUP: 'outline',
+  QUALIFYING: 'secondary',
+  PLAYOFFS: 'secondary',
+  FINALIZED: 'default',
+};
+
 // Circuit dates are calendar dates stored as ISO date-times; format in UTC so
 // they don't shift to the previous day in western time zones.
 function formatCircuitDateRange(circuit: Circuit): string {
@@ -119,7 +139,7 @@ function CircuitContent({
                   alt={`${circuit.name} logo`}
                   imageWidth={320}
                   imageFit="scale-down"
-                  className="h-16 w-16 shrink-0 rounded object-contain"
+                  className="h-20 w-20 shrink-0 rounded object-contain sm:h-24 sm:w-24"
                 />
               ) : null}
               <CardTitle className="text-primary text-2xl leading-tight text-balance">
@@ -139,47 +159,64 @@ function CircuitContent({
         ) : null}
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card className="self-start">
-          <CardHeader>
-            <CardTitle className="text-primary">Events</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {events.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                No events in this circuit yet.
-              </p>
-            ) : (
-              <div className="divide-y">
-                {events.map((event) => (
-                  <Link
-                    key={event.id}
-                    to={`/events/${event.id}/event-details`}
-                    className="hover:bg-accent/50 flex items-center justify-between gap-3 px-2 py-3 first:pt-0 last:pb-0"
-                  >
-                    <span className="min-w-0 truncate font-medium">
-                      {event.name}
-                    </span>
-                    <span className="text-muted-foreground shrink-0 text-sm">
-                      {DateTime.fromISO(event.startTime, {
-                        zone: event.timeZone,
-                      }).toLocaleString(DateTime.DATE_MED)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <CircuitStandingsCard
+        standings={standings}
+        memberEvents={events}
+        isLoading={standingsLoading}
+        isError={standingsError}
+      />
 
-        <CircuitStandingsCard
-          standings={standings}
-          memberEvents={events}
-          isLoading={standingsLoading}
-          isError={standingsError}
-        />
-      </div>
+      <section className="space-y-3">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-primary text-lg font-semibold">Circuit Events</h2>
+          <span className="text-muted-foreground text-sm">
+            ({events.length})
+          </span>
+        </div>
+        {events.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            No events in this circuit yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => (
+              <CircuitEventCard key={event.id} event={event} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
+  );
+}
+
+function CircuitEventCard({ event }: { event: Event }) {
+  const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
+  const status = event.status ?? 'SETUP';
+
+  return (
+    <Link
+      to={`/events/${event.id}/event-details`}
+      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex items-center gap-3 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
+    >
+      {event.imageName ? (
+        <AssetImage
+          src={event.imageName}
+          alt={`${event.name} logo`}
+          imageWidth={128}
+          imageFit="scale-down"
+          className="h-10 w-10 shrink-0 rounded object-contain"
+        />
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{event.name}</div>
+        <div className="text-muted-foreground text-xs">
+          {date.toLocaleString(DateTime.DATE_MED)}
+        </div>
+      </div>
+      <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]} className="shrink-0">
+        {EVENT_STATUS_LABELS[status]}
+      </Badge>
+    </Link>
   );
 }
 
@@ -188,25 +225,46 @@ function CircuitDetailSkeleton() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-4 w-1/3" />
+          <div className="flex items-start gap-4">
+            <Skeleton className="h-20 w-20 shrink-0 rounded sm:h-24 sm:w-24" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-4 w-1/3" />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Skeleton className="h-4 w-full" />
         </CardContent>
       </Card>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {[0, 1].map((section) => (
-          <Card key={section}>
-            <CardHeader>
-              <Skeleton className="h-6 w-32" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-32 w-full" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-40" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-40 w-full" />
+        </CardContent>
+      </Card>
+
+      <section className="space-y-3">
+        <Skeleton className="h-6 w-32" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="flex items-center gap-3 rounded-md border p-3"
+            >
+              <Skeleton className="h-10 w-10 shrink-0 rounded" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+              <Skeleton className="h-5 w-16 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
