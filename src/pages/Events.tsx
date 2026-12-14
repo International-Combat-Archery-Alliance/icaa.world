@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { AssetImage } from '@/components/AssetImage';
-import { useGetEvents, type Event } from '../hooks/useEvent';
+import { useGetEvents, type Event } from '@/hooks/useEvent';
+import {
+  useGetCircuits,
+  type Circuit,
+  type CircuitStatus,
+} from '@/hooks/useCircuits';
 import {
   Card,
   CardContent,
@@ -9,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { DateTime } from 'luxon';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,31 +23,47 @@ import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 export default function Events() {
-  const { data, isPending, isFetching, error, refetch } = useGetEvents();
+  const eventsQuery = useGetEvents();
+  const circuitsQuery = useGetCircuits();
 
-  // TODO: eventually support paginating through multiple pages
-  const [pageNum] = useState(0);
+  const events = eventsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const circuits = circuitsQuery.data?.circuits ?? [];
 
-  return (
-    <div className="px-4 py-4">
-      {error ? (
+  const refetch = () => {
+    void eventsQuery.refetch();
+    void circuitsQuery.refetch();
+  };
+
+  if (eventsQuery.error) {
+    return (
+      <div className="px-4 py-4">
         <ErrorMessage
           mainMessage="Error Loading Events"
           subMessage="Failed to load events. Please try again later."
           refetch={refetch}
         />
-      ) : (
-        <EventContent
-          events={data?.pages[pageNum].data}
-          isFetching={isPending || isFetching}
-          refetch={refetch}
-        />
-      )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4 py-4">
+      {circuitsQuery.error ? (
+        <p className="text-muted-foreground mb-4 text-sm">
+          Circuits could not be loaded, so only standalone events are shown.
+        </p>
+      ) : null}
+      <EventContent
+        events={events}
+        circuits={circuits}
+        isFetching={eventsQuery.isPending || circuitsQuery.isPending}
+        refetch={refetch}
+      />
     </div>
   );
 }
 
-function CardGrid({ children }: { children: React.ReactNode[] }) {
+function CardGrid({ children }: { children: ReactNode[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {children}
@@ -49,15 +71,19 @@ function CardGrid({ children }: { children: React.ReactNode[] }) {
   );
 }
 
-function EventContent({
-  events,
-  isFetching,
-  refetch,
-}: {
-  events: Event[] | undefined;
+interface EventContentProps {
+  events: Event[];
+  circuits: Circuit[];
   isFetching: boolean;
   refetch: () => void;
-}) {
+}
+
+function EventContent({
+  events,
+  circuits,
+  isFetching,
+  refetch,
+}: EventContentProps) {
   if (isFetching) {
     return (
       <CardGrid>
@@ -68,7 +94,7 @@ function EventContent({
     );
   }
 
-  if (events === undefined || events.length === 0) {
+  if (events.length === 0 && circuits.length === 0) {
     return (
       <ErrorMessage
         mainMessage="No events found!"
@@ -78,14 +104,11 @@ function EventContent({
     );
   }
 
-  const startMillis = (event: Event) =>
-    DateTime.fromISO(event.startTime, { zone: event.timeZone }).toMillis();
-  const current = events
-    .filter((event) => !hasEndedAndClosedRegistration(event))
-    .sort((a, b) => startMillis(a) - startMillis(b));
-  const past = events
-    .filter(hasEndedAndClosedRegistration)
-    .sort((a, b) => startMillis(b) - startMillis(a));
+  const entries = buildTimeline(events, circuits).sort(
+    (a, b) => entryStartMillis(a) - entryStartMillis(b),
+  );
+  const current = entries.filter((entry) => !entryHasEnded(entry));
+  const past = entries.filter(entryHasEnded).reverse();
 
   return (
     <div className="space-y-8">
@@ -94,11 +117,7 @@ function EventContent({
           <h2 className="text-primary text-2xl font-semibold">
             Current Events
           </h2>
-          <CardGrid>
-            {current.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </CardGrid>
+          <Timeline entries={current} />
         </section>
       ) : (
         <p className="text-muted-foreground text-sm">
@@ -109,14 +128,220 @@ function EventContent({
       {past.length > 0 ? (
         <section className="space-y-4">
           <h2 className="text-primary text-2xl font-semibold">Past Events</h2>
-          <CardGrid>
-            {past.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </CardGrid>
+          <Timeline entries={past} />
         </section>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A circuit and its member events, or a single event outside any circuit.
+ */
+type TimelineEntry =
+  | { kind: 'circuit'; circuit: Circuit; events: Event[] }
+  | { kind: 'event'; event: Event };
+
+/**
+ * Consecutive events are rendered together in a card grid; a circuit is
+ * rendered as a full-width card between them.
+ */
+type TimelineBlock =
+  | { kind: 'events'; key: string; events: Event[] }
+  | { kind: 'circuit'; key: string; circuit: Circuit; events: Event[] };
+
+// The circuit list endpoint does not populate `circuit.events`, so circuits
+// are rehydrated by grouping the events that reference them.
+function buildTimeline(events: Event[], circuits: Circuit[]): TimelineEntry[] {
+  const eventsByCircuitId = new Map<string, Event[]>();
+  const standalone: Event[] = [];
+
+  for (const event of events) {
+    if (event.circuitId == null) {
+      standalone.push(event);
+    } else {
+      const members = eventsByCircuitId.get(event.circuitId) ?? [];
+      members.push(event);
+      eventsByCircuitId.set(event.circuitId, members);
+    }
+  }
+
+  const entries: TimelineEntry[] = circuits.map((circuit) => {
+    const members = eventsByCircuitId.get(circuit.id) ?? [];
+    eventsByCircuitId.delete(circuit.id);
+    return {
+      kind: 'circuit',
+      circuit,
+      events: members.sort((a, b) => eventStartMillis(a) - eventStartMillis(b)),
+    };
+  });
+
+  // Events pointing at a circuit we don't know about still get shown.
+  for (const members of eventsByCircuitId.values()) {
+    standalone.push(...members);
+  }
+
+  entries.push(
+    ...standalone.map((event) => ({ kind: 'event' as const, event })),
+  );
+
+  return entries;
+}
+
+function eventStartMillis(event: Event): number {
+  return DateTime.fromISO(event.startTime, { zone: event.timeZone }).toMillis();
+}
+
+function entryStartMillis(entry: TimelineEntry): number {
+  return entry.kind === 'circuit'
+    ? DateTime.fromISO(entry.circuit.startDate, { zone: 'utc' }).toMillis()
+    : eventStartMillis(entry.event);
+}
+
+function entryHasEnded(entry: TimelineEntry): boolean {
+  if (entry.kind === 'circuit') {
+    return (
+      entry.circuit.status === 'COMPLETED' ||
+      DateTime.fromISO(entry.circuit.endDate, { zone: 'utc' }).endOf('day') <
+        DateTime.now()
+    );
+  }
+
+  return hasEndedAndClosedRegistration(entry.event);
+}
+
+function toBlocks(entries: TimelineEntry[]): TimelineBlock[] {
+  const blocks: TimelineBlock[] = [];
+  let run: Event[] = [];
+
+  const flushRun = () => {
+    if (run.length > 0) {
+      blocks.push({ kind: 'events', key: `events-${run[0].id}`, events: run });
+      run = [];
+    }
+  };
+
+  for (const entry of entries) {
+    if (entry.kind === 'circuit') {
+      flushRun();
+      blocks.push({
+        kind: 'circuit',
+        key: `circuit-${entry.circuit.id}`,
+        circuit: entry.circuit,
+        events: entry.events,
+      });
+    } else {
+      run.push(entry.event);
+    }
+  }
+  flushRun();
+
+  return blocks;
+}
+
+function Timeline({ entries }: { entries: TimelineEntry[] }) {
+  return (
+    <div className="space-y-4">
+      {toBlocks(entries).map((block) =>
+        block.kind === 'circuit' ? (
+          <CircuitCard
+            key={block.key}
+            circuit={block.circuit}
+            events={block.events}
+          />
+        ) : (
+          <CardGrid key={block.key}>
+            {block.events.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </CardGrid>
+        ),
+      )}
+    </div>
+  );
+}
+
+const STATUS_LABELS: Record<CircuitStatus, string> = {
+  PLANNED: 'Planned',
+  ACTIVE: 'Active',
+  COMPLETED: 'Completed',
+};
+
+const STATUS_BADGE_VARIANTS: Record<
+  CircuitStatus,
+  ComponentProps<typeof Badge>['variant']
+> = {
+  PLANNED: 'outline',
+  ACTIVE: 'default',
+  COMPLETED: 'secondary',
+};
+
+// Circuit dates are calendar dates stored as ISO date-times; format in UTC so
+// they don't shift to the previous day in western time zones.
+function formatCircuitDateRange(circuit: Circuit): string {
+  const start = DateTime.fromISO(circuit.startDate, { zone: 'utc' });
+  const end = DateTime.fromISO(circuit.endDate, { zone: 'utc' });
+
+  return `${start.toLocaleString(DateTime.DATE_MED)} – ${end.toLocaleString(
+    DateTime.DATE_MED,
+  )}`;
+}
+
+function CircuitCard({
+  circuit,
+  events,
+}: {
+  circuit: Circuit;
+  events: Event[];
+}) {
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-primary leading-tight text-balance">
+                {circuit.name}
+              </CardTitle>
+              <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
+                {STATUS_LABELS[circuit.status]}
+              </Badge>
+            </div>
+            <CardDescription>{formatCircuitDateRange(circuit)}</CardDescription>
+          </div>
+          <Button variant="secondary" size="sm" asChild className="self-start">
+            <Link to={`/circuits/${circuit.id}`}>View Circuit Standings</Link>
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {events.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No events yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {events.map((event) => (
+              <CircuitEventLink key={event.id} event={event} />
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function CircuitEventLink({ event }: { event: Event }) {
+  const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
+
+  return (
+    <Link
+      to={`/events/${event.id}/event-details`}
+      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex flex-col gap-1 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+    >
+      <span className="min-w-0 font-medium break-words">{event.name}</span>
+      <span className="text-muted-foreground shrink-0 text-sm">
+        {date.toLocaleString(DateTime.DATE_MED)}
+      </span>
+    </Link>
   );
 }
 

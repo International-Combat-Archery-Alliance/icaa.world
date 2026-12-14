@@ -15,7 +15,6 @@ import AboutICAA from './pages/AboutICAA';
 import AboutSport from './pages/AboutSport';
 import OfficialRules from './pages/OfficialRules';
 import Events from './pages/Events';
-import Circuits from './pages/Circuits';
 import CircuitDetail from './pages/CircuitDetail';
 import ArticlePage from './pages/ArticlePage';
 import Contact from './pages/Contact';
@@ -231,10 +230,6 @@ const App = () => {
                                   <Route
                                     path="/events/:eventId/success"
                                     element={<EventPaymentSuccess />}
-                                  />
-                                  <Route
-                                    path="/circuits"
-                                    element={<Circuits />}
                                   />
                                   <Route
                                     path="/circuits/:circuitId"

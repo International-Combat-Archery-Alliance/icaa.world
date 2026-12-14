@@ -11,7 +11,6 @@ import {
   PanelLeftOpen,
   Shield,
   Target,
-  Trophy,
   Tv,
   Users,
 } from 'lucide-react';
@@ -42,7 +41,6 @@ const navItems: NavItem[] = [
   { to: '/our-communities', label: 'Where To Play', icon: MapPin },
   { to: '/espn', label: 'ESPN8: All Stars 2026', icon: Tv },
   { to: '/events', label: 'Events', icon: CalendarDays },
-  { to: '/circuits', label: 'Circuits', icon: Trophy },
   { to: '/donate', label: 'Donate', icon: Heart },
   { to: '/about-icaa', label: 'Who are the ICAA', icon: Users },
   { to: '/contact', label: 'Contact Us', icon: Mail },
