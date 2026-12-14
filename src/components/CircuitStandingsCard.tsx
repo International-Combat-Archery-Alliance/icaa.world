@@ -97,22 +97,29 @@ function CircuitStandingsCard({
                               return (
                                 <TableCell
                                   key={event.id}
-                                  className="text-right tabular-nums"
+                                  className="text-right"
                                 >
                                   {entry ? (
                                     <span className="inline-flex items-center justify-end gap-1.5">
                                       {entry.placement != null ? (
                                         <span
                                           className={cn(
-                                            'inline-grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ring-1',
+                                            'inline-grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold leading-none ring-1',
                                             RANK_BADGE[entry.placement] ??
                                               DEFAULT_RANK_BADGE,
                                           )}
                                         >
                                           {entry.placement}
                                         </span>
-                                      ) : null}
-                                      <span>{entry.points}</span>
+                                      ) : (
+                                        <span
+                                          className="size-5 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span className="min-w-6 text-right tabular-nums">
+                                        {entry.points}
+                                      </span>
                                     </span>
                                   ) : (
                                     '—'
@@ -163,22 +170,24 @@ function CircuitStandingsCard({
                               return (
                                 <span
                                   key={event.id}
-                                  className="inline-flex items-center gap-1"
+                                  className="inline-flex items-center gap-1.5"
                                 >
-                                  {event.name}
-                                  {entry.placement != null ? (
-                                    <span
-                                      className={cn(
-                                        'inline-grid size-4 shrink-0 place-items-center rounded-full text-[9px] font-bold ring-1',
-                                        RANK_BADGE[entry.placement] ??
-                                          DEFAULT_RANK_BADGE,
-                                      )}
-                                    >
-                                      {entry.placement}
+                                  <span>{event.name}</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    {entry.placement != null ? (
+                                      <span
+                                        className={cn(
+                                          'inline-grid size-4 shrink-0 place-items-center rounded-full text-[9px] font-bold leading-none ring-1',
+                                          RANK_BADGE[entry.placement] ??
+                                            DEFAULT_RANK_BADGE,
+                                        )}
+                                      >
+                                        {entry.placement}
+                                      </span>
+                                    ) : null}
+                                    <span className="tabular-nums">
+                                      {entry.points}
                                     </span>
-                                  ) : null}
-                                  <span className="tabular-nums">
-                                    {entry.points}
                                   </span>
                                 </span>
                               );
