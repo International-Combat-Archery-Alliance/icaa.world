@@ -178,11 +178,11 @@ function PlacementList({
           Final Results
         </h3>
       </div>
-      <ol className="grid gap-2 sm:grid-cols-2">
+      <ol className="divide-y">
         {placement.map((row) => (
           <li
             key={row.teamId}
-            className="bg-card flex items-center gap-3 rounded-md border px-3 py-2 shadow-sm"
+            className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
           >
             <span
               className={cn(
