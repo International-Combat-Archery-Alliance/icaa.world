@@ -616,16 +616,16 @@ function EventDetailsTemplate({ event }: { event: Event }) {
       ) : null}
 
       {hasOfficialBracket ? (
-        <EventBracketCard eventId={event.id} eventStatus={event.status} />
-      ) : null}
-
-      {hasOfficialBracket ? (
         <EventPlacementsCard
           eventId={event.id}
           eventStatus={event.status}
           circuitId={event.circuitId}
           circuitPointsOverride={event.circuitPointsOverride}
         />
+      ) : null}
+
+      {hasOfficialBracket ? (
+        <EventBracketCard eventId={event.id} eventStatus={event.status} />
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
