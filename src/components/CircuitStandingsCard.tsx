@@ -12,23 +12,9 @@ import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 import { useAllTeamsColorMap, type Event } from '@/hooks/useEvent';
 import type { CircuitStanding } from '@/hooks/useCircuits';
 
-// Temporary: the SDK has not regenerated `CircuitStanding.events` yet. Drop
-// these once `bun run codegen` picks up the backend's per-event breakdown.
-type StandingEvent = {
-  eventId: string;
-  placement?: number | null;
-  points: number;
-};
-
-type StandingWithEvents = CircuitStanding & { events?: StandingEvent[] };
-
-function standingEvents(row: CircuitStanding): StandingEvent[] {
-  return (row as StandingWithEvents).events ?? [];
-}
-
 function pointsByEvent(row: CircuitStanding): Map<string, number> {
   return new Map(
-    standingEvents(row).map((entry) => [entry.eventId, entry.points]),
+    (row.events ?? []).map((entry) => [entry.eventId, entry.points]),
   );
 }
 
@@ -50,7 +36,7 @@ function CircuitStandingsCard({
   const hasBreakdown =
     memberEvents !== undefined &&
     memberEvents.length > 0 &&
-    rows.some((row) => standingEvents(row).length > 0);
+    rows.some((row) => (row.events?.length ?? 0) > 0);
 
   return (
     <Card className="self-start">

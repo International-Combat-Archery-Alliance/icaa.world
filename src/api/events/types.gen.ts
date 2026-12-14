@@ -93,11 +93,27 @@ export type CircuitStanding = {
      */
     bestPlacement: number | null;
     /**
+     * Per-event points for this team, ordered by event start time.
+     */
+    events?: Array<CircuitStandingEvent>;
+    /**
      * Total points earned across the circuit's events.
      */
     points: number;
     teamId: string;
     teamName: string;
+};
+
+export type CircuitStandingEvent = {
+    eventId: string;
+    /**
+     * The team's placement at that event, or null when unplaced/DNS.
+     */
+    placement?: number | null;
+    /**
+     * Points earned at that event.
+     */
+    points: number;
 };
 
 /**
