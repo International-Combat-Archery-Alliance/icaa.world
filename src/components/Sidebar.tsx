@@ -61,6 +61,13 @@ function NavLinks({
     if (path === '/') {
       return location.pathname === '/';
     }
+    // Circuit detail/standings live under the events page.
+    if (path === '/events') {
+      return (
+        location.pathname.startsWith('/events') ||
+        location.pathname.startsWith('/circuits')
+      );
+    }
     return location.pathname.startsWith(path);
   };
 
