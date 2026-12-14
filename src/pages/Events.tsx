@@ -304,12 +304,8 @@ function CircuitEventLink({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
   const status = event.status ?? 'SETUP';
   const window = registrationWindow(event);
-  // Temporary: registrationOpenTime is not in the generated SDK yet.
-  const openTimeRaw = (
-    event as Event & { registrationOpenTime?: string | null }
-  ).registrationOpenTime;
-  const openRegDate = openTimeRaw
-    ? DateTime.fromISO(openTimeRaw, { zone: event.timeZone })
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
     : null;
 
   const byIndividualOpt = event.registrationOptions.find(
@@ -396,12 +392,8 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
     zone: event.timeZone,
   });
   const window = registrationWindow(event);
-  // Temporary: registrationOpenTime is not in the generated SDK yet.
-  const openTimeRaw = (
-    event as Event & { registrationOpenTime?: string | null }
-  ).registrationOpenTime;
-  const openRegDate = openTimeRaw
-    ? DateTime.fromISO(openTimeRaw, { zone: event.timeZone })
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
     : null;
   const isRegistrationClosed = window === 'closed';
   const isEventInPast =

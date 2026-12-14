@@ -52,9 +52,6 @@ export enum AdminEventMode {
   EDIT,
 }
 
-// Temporary: registrationOpenTime is not in the generated SDK yet.
-type EventWriteBody = Event & { registrationOpenTime?: string | null };
-
 const noop = () => {};
 
 const eventMediaItemSchema = createEventMediaItemSchema({
@@ -163,10 +160,7 @@ export function AdminEventForm({
       : {}),
   });
 
-  // Temporary: registrationOpenTime is not in the generated SDK yet.
-  const editRegistrationOpenTime = (
-    editData as (Event & { registrationOpenTime?: string | null }) | undefined
-  )?.registrationOpenTime;
+  const editRegistrationOpenTime = editData?.registrationOpenTime;
   const editTimeZone = editData?.timeZone ?? 'UTC';
 
   const form = useForm<
@@ -347,7 +341,7 @@ export function AdminEventForm({
       playoffFieldSize: editData?.playoffFieldSize ?? null,
       circuitId: editData?.circuitId ?? null,
       circuitPointsOverride: editData?.circuitPointsOverride,
-    } as EventWriteBody;
+    } as Event;
 
     const mutateOptions = {
       onSuccess: () => {

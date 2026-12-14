@@ -117,12 +117,8 @@ function EventDetailsTemplate({ event }: { event: Event }) {
     zone: event.timeZone,
   });
   const window = registrationWindow(event);
-  // Temporary: registrationOpenTime is not in the generated SDK yet.
-  const openTimeRaw = (
-    event as Event & { registrationOpenTime?: string | null }
-  ).registrationOpenTime;
-  const openRegDate = openTimeRaw
-    ? DateTime.fromISO(openTimeRaw, { zone: event.timeZone })
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
     : null;
   const isRegistrationClosed = DateTime.now() > closeRegDate;
   const eventStartDate = DateTime.fromISO(event.startTime, {

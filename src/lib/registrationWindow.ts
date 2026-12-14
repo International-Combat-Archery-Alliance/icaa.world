@@ -12,12 +12,10 @@ export function registrationWindow(
   });
   if (now > closeTime) return 'closed';
 
-  // Temporary: registrationOpenTime is not in the generated SDK yet.
-  const openTimeRaw = (
-    event as Event & { registrationOpenTime?: string | null }
-  ).registrationOpenTime;
-  if (openTimeRaw) {
-    const openTime = DateTime.fromISO(openTimeRaw, { zone: event.timeZone });
+  if (event.registrationOpenTime) {
+    const openTime = DateTime.fromISO(event.registrationOpenTime, {
+      zone: event.timeZone,
+    });
     if (now < openTime) return 'not-open';
   }
 
