@@ -21,7 +21,6 @@ import {
   useGetCircuitStandings,
   type Circuit,
   type CircuitStanding,
-  type CircuitStatus,
 } from '@/hooks/useCircuits';
 import type { Event } from '@/hooks/useEvent';
 import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
@@ -67,21 +66,6 @@ export default function CircuitDetail() {
     </div>
   );
 }
-
-const STATUS_LABELS: Record<CircuitStatus, string> = {
-  PLANNED: 'Planned',
-  ACTIVE: 'Active',
-  COMPLETED: 'Completed',
-};
-
-const STATUS_BADGE_VARIANTS: Record<
-  CircuitStatus,
-  React.ComponentProps<typeof Badge>['variant']
-> = {
-  PLANNED: 'outline',
-  ACTIVE: 'default',
-  COMPLETED: 'secondary',
-};
 
 type EventStatus = NonNullable<Event['status']>;
 
@@ -137,24 +121,19 @@ function CircuitContent({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-4">
-              {logo ? (
-                <AssetImage
-                  src={logo}
-                  alt={`${circuit.name} logo`}
-                  imageWidth={320}
-                  imageFit="scale-down"
-                  className="h-20 w-20 shrink-0 rounded object-contain sm:h-24 sm:w-24"
-                />
-              ) : null}
-              <CardTitle className="text-primary text-2xl leading-tight text-balance">
-                {circuit.name}
-              </CardTitle>
-            </div>
-            <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
-              {STATUS_LABELS[circuit.status]}
-            </Badge>
+          <div className="flex min-w-0 items-center gap-4">
+            {logo ? (
+              <AssetImage
+                src={logo}
+                alt={`${circuit.name} logo`}
+                imageWidth={320}
+                imageFit="scale-down"
+                className="h-20 w-20 shrink-0 rounded object-contain sm:h-24 sm:w-24"
+              />
+            ) : null}
+            <CardTitle className="text-primary text-2xl leading-tight text-balance">
+              {circuit.name}
+            </CardTitle>
           </div>
           <CardDescription>{formatCircuitDateRange(circuit)}</CardDescription>
         </CardHeader>

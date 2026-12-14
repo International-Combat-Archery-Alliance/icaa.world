@@ -1,11 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { AssetImage } from '@/components/AssetImage';
 import { useGetEvents, type Event } from '@/hooks/useEvent';
-import {
-  useGetCircuits,
-  type Circuit,
-  type CircuitStatus,
-} from '@/hooks/useCircuits';
+import { useGetCircuits, type Circuit } from '@/hooks/useCircuits';
 import {
   Card,
   CardContent,
@@ -200,21 +196,6 @@ function eventStartMillis(event: Event): number {
   return DateTime.fromISO(event.startTime, { zone: event.timeZone }).toMillis();
 }
 
-const STATUS_LABELS: Record<CircuitStatus, string> = {
-  PLANNED: 'Planned',
-  ACTIVE: 'Active',
-  COMPLETED: 'Completed',
-};
-
-const STATUS_BADGE_VARIANTS: Record<
-  CircuitStatus,
-  ComponentProps<typeof Badge>['variant']
-> = {
-  PLANNED: 'outline',
-  ACTIVE: 'default',
-  COMPLETED: 'secondary',
-};
-
 const EVENT_STATUS_LABELS: Record<NonNullable<Event['status']>, string> = {
   SETUP: 'Registration',
   QUALIFYING: 'Qualifying',
@@ -267,14 +248,9 @@ function CircuitCard({
               />
             ) : null}
             <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-primary leading-tight text-balance">
-                  {circuit.name}
-                </CardTitle>
-                <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
-                  {STATUS_LABELS[circuit.status]}
-                </Badge>
-              </div>
+              <CardTitle className="text-primary leading-tight text-balance">
+                {circuit.name}
+              </CardTitle>
               <CardDescription>
                 {formatCircuitDateRange(circuit)}
               </CardDescription>
