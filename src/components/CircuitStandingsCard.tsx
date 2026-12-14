@@ -70,8 +70,7 @@ function CircuitStandingsCard({
                           </TableHead>
                         ))
                       : null}
-                    <TableHead>Points</TableHead>
-                    <TableHead>Best placement</TableHead>
+                    <TableHead className="text-right">Points</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -128,8 +127,9 @@ function CircuitStandingsCard({
                               );
                             })
                           : null}
-                        <TableCell>{row.points}</TableCell>
-                        <TableCell>{row.bestPlacement ?? '—'}</TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {row.points}
+                        </TableCell>
                       </TableRow>
                     );
                   })}
@@ -199,9 +199,6 @@ function CircuitStandingsCard({
                     <div className="shrink-0 text-right text-sm">
                       <div className="font-semibold tabular-nums">
                         {row.points} pts
-                      </div>
-                      <div className="text-muted-foreground text-xs">
-                        Best {row.bestPlacement ?? '—'}
                       </div>
                     </div>
                   </div>
