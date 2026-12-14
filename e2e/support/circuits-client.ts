@@ -31,7 +31,7 @@ export type { Circuit, CircuitStanding, CircuitStatus };
  */
 
 export type CreateCircuitInput = Partial<
-  Pick<CircuitCreateRequest, 'name' | 'status' | 'defaultPoints'>
+  Pick<CircuitCreateRequest, 'name' | 'defaultPoints'>
 >;
 
 export type CircuitPatchInput = Partial<CircuitUpdateRequest>;
@@ -129,11 +129,12 @@ export function createCircuitsClient({
       seq += 1;
       const body: Record<string, unknown> = {
         name: input.name ?? nextName(),
-        startDate: daysFromNow(-30),
-        endDate: daysFromNow(60),
+        // Future dates so a freshly created circuit derives PLANNED status
+        // (status is derived from start/end dates, not stored).
+        startDate: daysFromNow(10),
+        endDate: daysFromNow(90),
         defaultPoints: input.defaultPoints ?? { ...DEFAULT_POINTS },
       };
-      if (input.status) body.status = input.status;
       return ok<Circuit>(
         await call('POST', '/events/v1/circuits', body),
         'POST create circuit',
