@@ -11,11 +11,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TeamInitialsBadge } from '@/components/TeamInitialsBadge';
 import { useAllTeamsColorMap, type Event } from '@/hooks/useEvent';
 import type { CircuitStanding } from '@/hooks/useCircuits';
+import { DEFAULT_RANK_BADGE, RANK_BADGE } from '@/lib/medals';
+import { cn } from '@/lib/utils';
 
-function pointsByEvent(row: CircuitStanding): Map<string, number> {
-  return new Map(
-    (row.events ?? []).map((entry) => [entry.eventId, entry.points]),
-  );
+type StandingEvent = NonNullable<CircuitStanding['events']>[number];
+
+function eventBreakdown(row: CircuitStanding): Map<string, StandingEvent> {
+  return new Map((row.events ?? []).map((entry) => [entry.eventId, entry]));
 }
 
 interface CircuitStandingsCardProps {
@@ -74,7 +76,7 @@ function CircuitStandingsCard({
                 </TableHeader>
                 <TableBody>
                   {rows.map((row, index) => {
-                    const points = pointsByEvent(row);
+                    const breakdown = eventBreakdown(row);
 
                     return (
                       <TableRow key={row.teamId}>
@@ -89,14 +91,35 @@ function CircuitStandingsCard({
                           </div>
                         </TableCell>
                         {hasBreakdown
-                          ? memberEvents.map((event) => (
-                              <TableCell
-                                key={event.id}
-                                className="text-right tabular-nums"
-                              >
-                                {points.get(event.id) ?? '—'}
-                              </TableCell>
-                            ))
+                          ? memberEvents.map((event) => {
+                              const entry = breakdown.get(event.id);
+
+                              return (
+                                <TableCell
+                                  key={event.id}
+                                  className="text-right tabular-nums"
+                                >
+                                  {entry ? (
+                                    <span className="inline-flex items-center justify-end gap-1.5">
+                                      {entry.placement != null ? (
+                                        <span
+                                          className={cn(
+                                            'inline-grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ring-1',
+                                            RANK_BADGE[entry.placement] ??
+                                              DEFAULT_RANK_BADGE,
+                                          )}
+                                        >
+                                          {entry.placement}
+                                        </span>
+                                      ) : null}
+                                      <span>{entry.points}</span>
+                                    </span>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </TableCell>
+                              );
+                            })
                           : null}
                         <TableCell>{row.points}</TableCell>
                         <TableCell>{row.bestPlacement ?? '—'}</TableCell>
@@ -109,9 +132,9 @@ function CircuitStandingsCard({
 
             <div className="divide-y md:hidden">
               {rows.map((row, index) => {
-                const points = pointsByEvent(row);
+                const breakdown = eventBreakdown(row);
                 const scored = hasBreakdown
-                  ? memberEvents.filter((event) => points.has(event.id))
+                  ? memberEvents.filter((event) => breakdown.has(event.id))
                   : [];
 
                 return (
@@ -134,11 +157,32 @@ function CircuitStandingsCard({
                         </div>
                         {scored.length > 0 ? (
                           <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-2 text-xs">
-                            {scored.map((event) => (
-                              <span key={event.id}>
-                                {event.name} · {points.get(event.id)}
-                              </span>
-                            ))}
+                            {scored.map((event) => {
+                              const entry = breakdown.get(event.id)!;
+
+                              return (
+                                <span
+                                  key={event.id}
+                                  className="inline-flex items-center gap-1"
+                                >
+                                  {event.name}
+                                  {entry.placement != null ? (
+                                    <span
+                                      className={cn(
+                                        'inline-grid size-4 shrink-0 place-items-center rounded-full text-[9px] font-bold ring-1',
+                                        RANK_BADGE[entry.placement] ??
+                                          DEFAULT_RANK_BADGE,
+                                      )}
+                                    >
+                                      {entry.placement}
+                                    </span>
+                                  ) : null}
+                                  <span className="tabular-nums">
+                                    {entry.points}
+                                  </span>
+                                </span>
+                              );
+                            })}
                           </div>
                         ) : null}
                       </div>
