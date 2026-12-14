@@ -22,7 +22,6 @@ import {
   type CircuitStanding,
   type CircuitStatus,
 } from '@/hooks/useCircuits';
-import { circuitImageName } from '@/lib/circuitLogo';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -106,7 +105,7 @@ function CircuitContent({
   standingsError,
 }: CircuitContentProps) {
   const events = circuit.events ?? [];
-  const logo = circuitImageName(circuit);
+  const logo = circuit.imageName;
 
   return (
     <div className="space-y-6">

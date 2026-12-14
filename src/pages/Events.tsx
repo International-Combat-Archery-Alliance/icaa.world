@@ -21,7 +21,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { circuitImageName } from '@/lib/circuitLogo';
 
 export default function Events() {
   const eventsQuery = useGetEvents();
@@ -250,7 +249,7 @@ function CircuitCard({
   circuit: Circuit;
   events: Event[];
 }) {
-  const logo = circuitImageName(circuit);
+  const logo = circuit.imageName;
 
   return (
     <Card className="w-full">

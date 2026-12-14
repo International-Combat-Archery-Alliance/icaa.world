@@ -41,7 +41,6 @@ import {
   circuitPointsRowsToRecord,
   circuitPointsToRows,
 } from '@/lib/circuitPoints';
-import { circuitImageName } from '@/lib/circuitLogo';
 
 const circuitPointsRowSchema = z.object({
   placement: z
@@ -105,7 +104,7 @@ function circuitToFormValues(circuit: Circuit): CircuitFormValues {
   return {
     name: circuit.name,
     description: circuit.description ?? '',
-    logo: circuitImageName(circuit) ?? '',
+    logo: circuit.imageName ?? '',
     status: circuit.status,
     startDate: circuit.startDate.slice(0, 10),
     endDate: circuit.endDate.slice(0, 10),
@@ -164,7 +163,7 @@ export function AdminCircuitForm({
     const defaultPoints = circuitPointsRowsToRecord(values.defaultPoints);
 
     if (mode === 'create') {
-      const body: CircuitCreateRequest & { imageName?: string } = {
+      const body: CircuitCreateRequest = {
         name: values.name,
         description: description || undefined,
         status: values.status,
@@ -191,7 +190,7 @@ export function AdminCircuitForm({
       return;
     }
 
-    const body: CircuitUpdateRequest & { imageName?: string } = {
+    const body: CircuitUpdateRequest = {
       version: circuit.version,
       name: values.name,
       description,
