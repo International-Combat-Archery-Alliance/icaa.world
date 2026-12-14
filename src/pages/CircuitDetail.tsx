@@ -24,6 +24,8 @@ import {
 import type { Event } from '@/hooks/useEvent';
 import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
 import { eventDisplayState } from '@/lib/eventState';
+import { formatMoney } from '@/lib/money';
+import { registrationWindow } from '@/lib/registrationWindow';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -173,40 +175,78 @@ function CircuitContent({
 function CircuitEventCard({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
   const state = eventDisplayState(event);
+  const window = registrationWindow(event);
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
+    : null;
+  const byIndividualOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByIndividual',
+  );
+  const byTeamOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByTeam',
+  );
 
   return (
-    <div className="hover:bg-accent/50 relative flex items-center gap-3 rounded-md border p-3 transition-colors">
-      {event.imageName ? (
-        <AssetImage
-          src={event.imageName}
-          alt={`${event.name} logo`}
-          imageWidth={128}
-          imageFit="scale-down"
-          className="h-10 w-10 shrink-0 rounded object-contain"
-        />
-      ) : null}
-      <div className="min-w-0 flex-1">
-        <Link
-          to={`/events/${event.id}/event-details`}
-          className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
-        >
-          {event.name}
-        </Link>
-        <div className="text-muted-foreground text-xs">
-          {date.toLocaleString(DateTime.DATE_MED)}
+    <div className="hover:bg-accent/50 relative flex flex-col gap-2 rounded-md border p-3 transition-colors">
+      <div className="flex items-center gap-3">
+        {event.imageName ? (
+          <AssetImage
+            src={event.imageName}
+            alt={`${event.name} logo`}
+            imageWidth={128}
+            imageFit="scale-down"
+            className="h-10 w-10 shrink-0 rounded object-contain"
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <Link
+            to={`/events/${event.id}/event-details`}
+            className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
+          >
+            {event.name}
+          </Link>
+          <div className="text-muted-foreground text-xs">
+            {date.toLocaleString(DateTime.DATE_MED)}
+          </div>
         </div>
+        {state === 'live' ? (
+          <LiveBadge className="shrink-0 text-[10px]" />
+        ) : null}
       </div>
-      {state === 'live' ? (
-        <LiveBadge className="shrink-0 text-[10px]" />
-      ) : state === 'results' ? (
-        <Button
-          asChild
-          size="sm"
-          variant="secondary"
-          className="relative z-10 shrink-0"
-        >
-          <Link to={`/events/${event.id}/event-details`}>View Results</Link>
-        </Button>
+      {state === 'results' ? (
+        <div className="border-t pt-2">
+          <Button
+            asChild
+            size="sm"
+            variant="secondary"
+            className="relative z-10"
+          >
+            <Link to={`/events/${event.id}/event-details`}>View Results</Link>
+          </Button>
+        </div>
+      ) : state === 'upcoming' &&
+        window === 'open' &&
+        (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
+        <div className="flex flex-wrap gap-2 border-t pt-2">
+          {byIndividualOpt !== undefined ? (
+            <Button asChild size="sm" className="relative z-10">
+              <Link to={`/events/${event.id}/register-free-agent`}>
+                Free Agent Sign Up ({formatMoney(byIndividualOpt.price)})
+              </Link>
+            </Button>
+          ) : null}
+          {byTeamOpt !== undefined ? (
+            <Button asChild size="sm" className="relative z-10">
+              <Link to={`/events/${event.id}/register-team`}>
+                Team Sign Up ({formatMoney(byTeamOpt.price)})
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : state === 'upcoming' && window === 'not-open' && openRegDate ? (
+        <div className="text-muted-foreground border-t pt-2 text-sm">
+          Registration opens {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
+        </div>
       ) : null}
     </div>
   );

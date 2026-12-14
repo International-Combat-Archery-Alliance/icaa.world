@@ -294,18 +294,7 @@ function CircuitEventLink({ event }: { event: Event }) {
           >
             {event.name}
           </Link>
-          {state === 'live' ? (
-            <LiveBadge className="shrink-0 text-xs" />
-          ) : state === 'results' ? (
-            <Button
-              asChild
-              size="sm"
-              variant="secondary"
-              className="relative z-10 shrink-0"
-            >
-              <Link to={`/events/${event.id}/event-details`}>View Results</Link>
-            </Button>
-          ) : null}
+          {state === 'live' ? <LiveBadge className="shrink-0 text-xs" /> : null}
         </div>
         <div className="text-muted-foreground space-y-0.5 text-sm">
           <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
@@ -314,14 +303,19 @@ function CircuitEventLink({ event }: { event: Event }) {
           </div>
           <div>{event.signUpStats.numTeams} teams</div>
         </div>
-        {window === 'not-open' ? (
-          openRegDate ? (
-            <div className="text-muted-foreground mt-2 text-sm">
-              Registration opens{' '}
-              {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
-            </div>
-          ) : null
-        ) : window === 'open' &&
+        {state === 'results' ? (
+          <div className="mt-2 border-t pt-2">
+            <Button
+              asChild
+              size="sm"
+              variant="secondary"
+              className="relative z-10"
+            >
+              <Link to={`/events/${event.id}/event-details`}>View Results</Link>
+            </Button>
+          </div>
+        ) : state === 'upcoming' &&
+          window === 'open' &&
           (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
           <div className="mt-2 flex flex-wrap gap-2 border-t pt-2">
             {byIndividualOpt !== undefined ? (
@@ -338,6 +332,10 @@ function CircuitEventLink({ event }: { event: Event }) {
                 </Link>
               </Button>
             ) : null}
+          </div>
+        ) : state === 'upcoming' && window === 'not-open' && openRegDate ? (
+          <div className="text-muted-foreground mt-2 border-t pt-2 text-sm">
+            Registration opens {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
           </div>
         ) : null}
       </div>
