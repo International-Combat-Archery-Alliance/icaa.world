@@ -12,6 +12,7 @@
     "vite.config.ts",
     "playwright.config.ts",
     "e2e/**/*.ts",
-    "scripts/e2e/**/*.ts"
+    "scripts/e2e/**/*.ts",
+    "src/api/**/*.ts"
   ]
 }

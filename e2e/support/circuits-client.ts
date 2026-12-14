@@ -1,5 +1,15 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type {
+  Circuit,
+  CircuitCreateRequest,
+  CircuitPoints,
+  CircuitStanding,
+  CircuitStatus,
+  CircuitUpdateRequest,
+} from '../../src/api/events';
 import { config } from './config';
+
+export type { Circuit, CircuitStanding, CircuitStatus };
 
 /**
  * Typed HTTP client for the circuit routes on the event-registration API.
@@ -20,59 +30,26 @@ import { config } from './config';
  *   `patchCircuitRaw` sends exactly the body a caller supplies.
  */
 
-export type CircuitStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED';
+export type CreateCircuitInput = Partial<
+  Pick<CircuitCreateRequest, 'name' | 'status' | 'defaultPoints'>
+>;
 
-export interface ApiCircuit {
-  id: string;
-  version: number;
-  name: string;
-  description?: string;
-  startDate: string;
-  endDate: string;
-  status: CircuitStatus;
-  defaultPoints: Record<string, number>;
-  /** Member events, ordered by start time; populated only by `getCircuit`. */
-  events?: unknown[];
-}
-
-export interface ApiCircuitStanding {
-  teamId: string;
-  teamName: string;
-  points: number;
-  bestPlacement: number | null;
-}
-
-export interface CreateCircuitInput {
-  name?: string;
-  defaultPoints?: Record<string, number>;
-  status?: CircuitStatus;
-}
-
-export interface CircuitPatchInput {
-  /** Expected version for optimistic concurrency; read first when omitted. */
-  version?: number;
-  name?: string;
-  description?: string;
-  startDate?: string;
-  endDate?: string;
-  status?: CircuitStatus;
-  defaultPoints?: Record<string, number>;
-}
+export type CircuitPatchInput = Partial<CircuitUpdateRequest>;
 
 export interface CircuitApiClient {
   readonly runId: string;
-  createCircuit(input?: CreateCircuitInput): Promise<ApiCircuit>;
-  listCircuits(): Promise<ApiCircuit[]>;
-  getCircuit(circuitId: string): Promise<ApiCircuit>;
+  createCircuit(input?: CreateCircuitInput): Promise<Circuit>;
+  listCircuits(): Promise<Circuit[]>;
+  getCircuit(circuitId: string): Promise<Circuit>;
   patchCircuit(
     circuitId: string,
     overrides: CircuitPatchInput,
-  ): Promise<ApiCircuit>;
+  ): Promise<Circuit>;
   patchCircuitRaw(
     circuitId: string,
     body: Record<string, unknown>,
   ): Promise<APIResponse>;
-  getCircuitStandings(circuitId: string): Promise<ApiCircuitStanding[]>;
+  getCircuitStandings(circuitId: string): Promise<CircuitStanding[]>;
 }
 
 export interface CircuitsClientOptions {
@@ -83,7 +60,7 @@ export interface CircuitsClientOptions {
   token?: string;
 }
 
-const DEFAULT_POINTS: Record<string, number> = {
+const DEFAULT_POINTS: CircuitPoints = {
   '1': 100,
   '2': 80,
   '3': 65,
@@ -130,8 +107,8 @@ export function createCircuitsClient({
     return (await res.json()) as T;
   }
 
-  async function getCircuit(circuitId: string): Promise<ApiCircuit> {
-    const body = await ok<{ circuit: ApiCircuit }>(
+  async function getCircuit(circuitId: string): Promise<Circuit> {
+    const body = await ok<{ circuit: Circuit }>(
       await call('GET', `/events/v1/circuits/by-id/${circuitId}`),
       `GET circuit ${circuitId}`,
     );
@@ -157,14 +134,14 @@ export function createCircuitsClient({
         defaultPoints: input.defaultPoints ?? { ...DEFAULT_POINTS },
       };
       if (input.status) body.status = input.status;
-      return ok<ApiCircuit>(
+      return ok<Circuit>(
         await call('POST', '/events/v1/circuits', body),
         'POST create circuit',
       );
     },
 
     async listCircuits() {
-      const body = await ok<{ circuits: ApiCircuit[] }>(
+      const body = await ok<{ circuits: Circuit[] }>(
         await call('GET', '/events/v1/circuits'),
         'GET circuits',
       );
@@ -177,7 +154,7 @@ export function createCircuitsClient({
       const version: number =
         overrides.version ?? (await getCircuit(circuitId)).version;
       const body = { version, ...overrides };
-      return ok<ApiCircuit>(
+      return ok<Circuit>(
         await patchCircuitRaw(circuitId, body),
         `PATCH circuit ${circuitId}`,
       );
@@ -186,7 +163,7 @@ export function createCircuitsClient({
     patchCircuitRaw,
 
     async getCircuitStandings(circuitId) {
-      const body = await ok<{ standings: ApiCircuitStanding[] }>(
+      const body = await ok<{ standings: CircuitStanding[] }>(
         await call('GET', `/events/v1/circuits/by-id/${circuitId}/standings`),
         `GET circuit standings for ${circuitId}`,
       );

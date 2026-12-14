@@ -1,5 +1,13 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type {
+  Address,
+  EventStatus,
+  GamePhase,
+  GameStatus,
+} from '../../src/api/events';
 import { config } from './config';
+
+export type { EventStatus, GamePhase, GameStatus };
 
 /**
  * Typed HTTP client for the event-registration API.
@@ -19,30 +27,11 @@ import { config } from './config';
  *   409 `Playoff field size must be set before generating the bracket`.
  */
 
-export type EventStatus = 'SETUP' | 'QUALIFYING' | 'PLAYOFFS' | 'FINALIZED';
-export type GamePhase = 'QUALIFYING' | 'PLAYOFF';
-export type GameStatus =
-  | 'SCHEDULED'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
-  | 'FORFEIT'
-  | 'DOUBLE_FORFEIT'
-  | 'CANCELLED'
-  | 'BYE';
-
-export interface EventAddress {
-  street: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
-
 export interface ApiEvent {
   id: string;
   version: number;
   name: string;
-  location: { name: string; address: EventAddress };
+  location: { name: string; address: Address };
   timeZone: string;
   startTime: string;
   endTime: string;

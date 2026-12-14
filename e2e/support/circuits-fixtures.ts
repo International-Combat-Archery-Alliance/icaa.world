@@ -45,8 +45,8 @@ export const test = base.extend<CircuitFixtures>({
 export { expect } from './fixtures';
 export type { EventApiClient } from './event-client';
 export type {
-  ApiCircuit,
-  ApiCircuitStanding,
+  Circuit,
+  CircuitStanding,
   CircuitApiClient,
   CircuitStatus,
 } from './circuits-client';
