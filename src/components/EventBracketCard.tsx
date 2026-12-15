@@ -16,7 +16,6 @@ import {
   useTeamColorMap,
 } from '@/hooks/useEvent';
 import type { Event, Game } from '@/hooks/useEvent';
-import type { PlayoffPlacement } from '@/api/events';
 import {
   buildBracketColumns,
   championSide,
@@ -34,12 +33,6 @@ interface EventBracketCardProps {
   eventStatus: Event['status'];
   mode?: 'official' | 'projected';
 }
-
-const MEDAL_TEXT: Record<number, string> = {
-  1: 'text-amber-600 dark:text-amber-400',
-  2: 'text-slate-500 dark:text-slate-300',
-  3: 'text-amber-800 dark:text-amber-600',
-};
 
 function GameCell({
   game,
@@ -148,44 +141,6 @@ function GameCell({
           );
         })}
       </div>
-    </div>
-  );
-}
-
-function PlacementList({
-  placement,
-  teamColors,
-}: {
-  placement: PlayoffPlacement[];
-  teamColors: Map<string, string[]>;
-}) {
-  return (
-    <div className="mt-5 border-t pt-4">
-      <p className="mb-2 text-sm font-medium">Final placement</p>
-      <ul className="gap-x-8 text-sm sm:columns-2">
-        {placement.map((row) => (
-          <li
-            key={row.teamId}
-            className="flex break-inside-avoid items-baseline justify-between gap-3 py-0.5"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <TeamInitialsBadge
-                name={row.teamName ?? 'TBD'}
-                colors={teamColors.get(row.teamId)}
-                className="h-5 w-5 text-[9px]"
-              />
-              <span
-                className={cn(
-                  'truncate font-medium',
-                  MEDAL_TEXT[row.placement],
-                )}
-              >
-                {row.placement}. {row.teamName ?? 'TBD'}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -320,10 +275,6 @@ function EventBracketCard({
             ))}
           </div>
         </div>
-
-        {mode === 'official' && data && data.placement.length > 0 ? (
-          <PlacementList placement={data.placement} teamColors={teamColors} />
-        ) : null}
       </CardContent>
     </Card>
   );
