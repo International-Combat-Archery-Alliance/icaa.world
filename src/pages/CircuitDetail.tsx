@@ -174,6 +174,7 @@ function CircuitContent({
 
         <CircuitStandingsCard
           standings={standings}
+          memberEvents={events}
           isLoading={standingsLoading}
           isError={standingsError}
         />
