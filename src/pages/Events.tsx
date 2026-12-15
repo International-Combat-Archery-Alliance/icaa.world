@@ -300,10 +300,10 @@ function CircuitEventLink({ event }: { event: Event }) {
           {window !== 'not-open' ? (
             <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
           ) : null}
+          <div className="break-words">{event.location.name}</div>
           <div className="break-words">
             {event.location.address.city}, {event.location.address.state}
           </div>
-          <div>{event.signUpStats.numTeams} teams</div>
         </div>
         {state === 'results' ? (
           <div className="mt-2 border-t pt-2">
