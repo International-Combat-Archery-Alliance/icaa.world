@@ -51,6 +51,10 @@ export type Circuit = {
      */
     readonly events?: Array<Event>;
     readonly id: string;
+    /**
+     * A file name that exists in the UI assets to use as the circuit logo.
+     */
+    imageName?: string;
     name: string;
     startDate: string;
     status: CircuitStatus;
@@ -64,6 +68,10 @@ export type CircuitCreateRequest = {
      */
     description?: string;
     endDate: string;
+    /**
+     * A file name that exists in the UI assets to use as the circuit logo.
+     */
+    imageName?: string;
     name: string;
     startDate: string;
     /**
@@ -110,6 +118,10 @@ export type CircuitUpdateRequest = {
      * New end date. Omit to keep the current end date.
      */
     endDate?: string;
+    /**
+     * New circuit logo. Omit to keep the current logo; an empty string clears it.
+     */
+    imageName?: string;
     /**
      * New circuit name. Omit to keep the current name.
      */

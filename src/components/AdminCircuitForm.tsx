@@ -4,9 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus, Trash2 } from 'lucide-react';
 import type {
+  CircuitCreateRequest,
+  CircuitUpdateRequest,
   PatchEventsV1CircuitsByIdCircuitIdError,
   PostEventsV1CircuitsError,
 } from '@/api/events';
+import { AssetImage } from '@/components/AssetImage';
+import { AssetPickerModal } from '@/components/AssetPickerModal';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -59,6 +63,7 @@ const circuitFormSchema = z
     description: z
       .string()
       .max(1000, 'Description must be at most 1000 characters.'),
+    logo: z.string().max(500, 'Logo URL must be at most 500 characters.'),
     status: z.enum(['PLANNED', 'ACTIVE', 'COMPLETED']),
     startDate: z.string().min(1, 'Start date is required.'),
     endDate: z.string().min(1, 'End date is required.'),
@@ -87,6 +92,7 @@ function defaultCircuitFormValues(): CircuitFormValues {
   return {
     name: '',
     description: '',
+    logo: '',
     status: 'PLANNED',
     startDate: '',
     endDate: '',
@@ -98,6 +104,7 @@ function circuitToFormValues(circuit: Circuit): CircuitFormValues {
   return {
     name: circuit.name,
     description: circuit.description ?? '',
+    logo: circuit.imageName ?? '',
     status: circuit.status,
     startDate: circuit.startDate.slice(0, 10),
     endDate: circuit.endDate.slice(0, 10),
@@ -118,6 +125,7 @@ export function AdminCircuitForm({
   const updateMutation = useUpdateCircuit();
   const { refetch: refetchCircuit } = useGetCircuit(circuit?.id);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [logoPickerOpen, setLogoPickerOpen] = useState(false);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
@@ -155,17 +163,18 @@ export function AdminCircuitForm({
     const defaultPoints = circuitPointsRowsToRecord(values.defaultPoints);
 
     if (mode === 'create') {
+      const body: CircuitCreateRequest = {
+        name: values.name,
+        description: description || undefined,
+        status: values.status,
+        startDate: toDateTime(values.startDate),
+        endDate: toDateTime(values.endDate),
+        defaultPoints,
+        imageName: values.logo || undefined,
+      };
+
       createMutation.mutate(
-        {
-          body: {
-            name: values.name,
-            description: description || undefined,
-            status: values.status,
-            startDate: toDateTime(values.startDate),
-            endDate: toDateTime(values.endDate),
-            defaultPoints,
-          },
-        },
+        { body },
         {
           onSuccess: (created) => {
             form.reset(defaultCircuitFormValues());
@@ -181,18 +190,23 @@ export function AdminCircuitForm({
       return;
     }
 
+    const body: CircuitUpdateRequest = {
+      version: circuit.version,
+      name: values.name,
+      description,
+      status: values.status,
+      startDate: toDateTime(values.startDate),
+      endDate: toDateTime(values.endDate),
+      defaultPoints,
+      // Send the (possibly empty) logo: the partial PATCH keeps omitted fields,
+      // so an empty string is what clears it.
+      imageName: values.logo,
+    };
+
     updateMutation.mutate(
       {
         path: { circuitId: circuit.id },
-        body: {
-          version: circuit.version,
-          name: values.name,
-          description,
-          status: values.status,
-          startDate: toDateTime(values.startDate),
-          endDate: toDateTime(values.endDate),
-          defaultPoints,
-        },
+        body,
       },
       {
         onSuccess: (updated) => onSuccess?.(updated),
@@ -265,6 +279,46 @@ export function AdminCircuitForm({
               <FormControl>
                 <Textarea {...field} className="bg-white" />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="logo"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Circuit Logo</FormLabel>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input
+                    {...field}
+                    value={field.value ?? ''}
+                    className="bg-white"
+                  />
+                </FormControl>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setLogoPickerOpen(true)}
+                >
+                  Browse Assets
+                </Button>
+              </div>
+              {field.value ? (
+                <AssetImage
+                  key={field.value}
+                  src={field.value}
+                  alt="Circuit logo preview"
+                  imageWidth={128}
+                  imageFit="scale-down"
+                  className="h-16 w-16 rounded border object-contain"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : null}
               <FormMessage />
             </FormItem>
           )}
@@ -415,6 +469,18 @@ export function AdminCircuitForm({
               ? 'Create Circuit'
               : 'Save Changes'}
         </Button>
+        <AssetPickerModal
+          open={logoPickerOpen}
+          onOpenChange={setLogoPickerOpen}
+          onSelect={(url) =>
+            form.setValue('logo', url, {
+              shouldValidate: true,
+              shouldDirty: true,
+            })
+          }
+          folderPath="/Circuit-Logos"
+          title="Select Circuit Logo"
+        />
       </form>
     </Form>
   );

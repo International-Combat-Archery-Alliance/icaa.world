@@ -3,6 +3,7 @@ import { useTitle } from 'react-use';
 import { DateTime } from 'luxon';
 import { Link, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/BackButton';
+import { AssetImage } from '@/components/AssetImage';
 import { CircuitStandingsCard } from '@/components/CircuitStandingsCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -104,15 +105,27 @@ function CircuitContent({
   standingsError,
 }: CircuitContentProps) {
   const events = circuit.events ?? [];
+  const logo = circuit.imageName;
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
-            <CardTitle className="text-primary text-2xl leading-tight text-balance">
-              {circuit.name}
-            </CardTitle>
+            <div className="flex min-w-0 items-center gap-4">
+              {logo ? (
+                <AssetImage
+                  src={logo}
+                  alt={`${circuit.name} logo`}
+                  imageWidth={320}
+                  imageFit="scale-down"
+                  className="h-16 w-16 shrink-0 rounded object-contain"
+                />
+              ) : null}
+              <CardTitle className="text-primary text-2xl leading-tight text-balance">
+                {circuit.name}
+              </CardTitle>
+            </div>
             <Badge variant={STATUS_BADGE_VARIANTS[circuit.status]}>
               {STATUS_LABELS[circuit.status]}
             </Badge>
