@@ -107,6 +107,14 @@ export function AdminEventForm({
     regCloseTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
       message: 'Please use HH:MM format',
     }),
+    regOpenDate: z.string().optional(),
+    regOpenTime: z
+      .string()
+      .regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
+        message: 'Please use HH:MM format',
+      })
+      .or(z.literal(''))
+      .optional(),
     priceInfo: z
       .object({
         freeAgentPrice: z
@@ -152,6 +160,9 @@ export function AdminEventForm({
       : {}),
   });
 
+  const editRegistrationOpenTime = editData?.registrationOpenTime;
+  const editTimeZone = editData?.timeZone ?? 'UTC';
+
   const form = useForm<
     z.infer<typeof formSchema>,
     undefined,
@@ -164,22 +175,31 @@ export function AdminEventForm({
     values: editData && {
       id: editData?.id,
       eventDate: DateTime.fromISO(editData.startTime, {
-        zone: editData.timeZone,
+        zone: editTimeZone,
       }).toISODate()!,
       eventStartTime: DateTime.fromISO(editData.startTime, {
-        zone: editData.timeZone,
+        zone: editTimeZone,
       }).toFormat('HH:mm')!,
       eventEndTime: DateTime.fromISO(editData.endTime, {
-        zone: editData.timeZone,
+        zone: editTimeZone,
       }).toFormat('HH:mm')!,
-      eventTimeZone: editData.timeZone,
+      eventTimeZone: editTimeZone,
       regCloseDate: DateTime.fromISO(editData.registrationCloseTime, {
-        zone: editData.timeZone,
+        zone: editTimeZone,
       }).toISODate()!,
-      regCloseTime: DateTime.fromISO(editData.registrationCloseTime).toFormat(
-        'HH:mm',
-        { zone: editData.timeZone },
-      )!,
+      regCloseTime: DateTime.fromISO(editData.registrationCloseTime, {
+        zone: editTimeZone,
+      }).toFormat('HH:mm')!,
+      regOpenDate: editRegistrationOpenTime
+        ? (DateTime.fromISO(editRegistrationOpenTime, {
+            zone: editTimeZone,
+          }).toISODate() ?? '')
+        : '',
+      regOpenTime: editRegistrationOpenTime
+        ? DateTime.fromISO(editRegistrationOpenTime, {
+            zone: editTimeZone,
+          }).toFormat('HH:mm')
+        : '',
       eventName: editData.name,
       locationInfo: editData.location,
       priceInfo: {
@@ -254,6 +274,8 @@ export function AdminEventForm({
       eventEndTime,
       regCloseDate,
       regCloseTime,
+      regOpenDate,
+      regOpenTime,
       eventTimeZone,
     } = values;
     const startTime = datetimeInputToISO(
@@ -267,6 +289,10 @@ export function AdminEventForm({
       regCloseTime,
       eventTimeZone,
     );
+    const openTime =
+      regOpenDate && regOpenTime
+        ? datetimeInputToISO(regOpenDate, regOpenTime, eventTimeZone)
+        : null;
 
     const registrationOptions: EventRegistrationOption[] = [];
 
@@ -304,6 +330,7 @@ export function AdminEventForm({
       media: toEventMediaPayload(values.media),
       name: values.eventName,
       registrationCloseTime: closeTime,
+      registrationOpenTime: openTime ?? null,
       registrationOptions: registrationOptions,
       rulesDocLink: values.eventRules,
       startTime: startTime,
@@ -384,6 +411,47 @@ export function AdminEventForm({
                 </FormItem>
               )}
             />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Registration Opens</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="regOpenDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Registration Open Date</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="date" className="bg-white" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="regOpenTime"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Registration Open Time</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="text"
+                      placeholder="HH:MM"
+                      className="bg-white"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <p className="text-muted-foreground text-sm md:col-span-2">
+              Leave blank to open sign-ups immediately.
+            </p>
           </CardContent>
         </Card>
         <Card>

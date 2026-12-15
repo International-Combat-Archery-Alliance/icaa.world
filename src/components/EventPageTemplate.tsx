@@ -28,6 +28,7 @@ import {
 } from './ui/table';
 import { Button } from './ui/button';
 import { formatMoney } from '@/lib/money';
+import { registrationWindow } from '@/lib/registrationWindow';
 import { DateTime } from 'luxon';
 import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
 import { cn } from '@/lib/utils';
@@ -115,6 +116,10 @@ function EventDetailsTemplate({ event }: { event: Event }) {
   const closeRegDate = DateTime.fromISO(event.registrationCloseTime, {
     zone: event.timeZone,
   });
+  const window = registrationWindow(event);
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
+    : null;
   const isRegistrationClosed = DateTime.now() > closeRegDate;
   const eventStartDate = DateTime.fromISO(event.startTime, {
     zone: event.timeZone,
@@ -563,7 +568,14 @@ function EventDetailsTemplate({ event }: { event: Event }) {
               <CardTitle className="text-primary">Registration</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col justify-center">
-              {isRegistrationClosed ? (
+              {window === 'not-open' ? (
+                openRegDate ? (
+                  <p className="text-muted-foreground text-sm">
+                    Registration opens{' '}
+                    {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
+                  </p>
+                ) : null
+              ) : window === 'closed' ? (
                 <p className="text-destructive font-semibold">
                   Registration has closed
                 </p>

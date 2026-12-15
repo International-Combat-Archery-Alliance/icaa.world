@@ -52,10 +52,11 @@ export type Circuit = {
     readonly events?: Array<Event>;
     readonly id: string;
     /**
-     * A file name that exists in the UI assets to use as the circuit logo.
+     * A URL to the circuit logo image.
      */
     imageName?: string;
     name: string;
+    rulesDocLink?: string;
     startDate: string;
     status: CircuitStatus;
     readonly version: number;
@@ -69,10 +70,11 @@ export type CircuitCreateRequest = {
     description?: string;
     endDate: string;
     /**
-     * A file name that exists in the UI assets to use as the circuit logo.
+     * A URL to the circuit logo image.
      */
     imageName?: string;
     name: string;
+    rulesDocLink?: string;
     startDate: string;
     /**
      * Initial lifecycle state. Defaults to PLANNED when omitted.
@@ -135,13 +137,17 @@ export type CircuitUpdateRequest = {
      */
     endDate?: string;
     /**
-     * New circuit logo. Omit to keep the current logo; an empty string clears it.
+     * New circuit logo URL. Omit to keep the current logo; an empty string clears it.
      */
     imageName?: string;
     /**
      * New circuit name. Omit to keep the current name.
      */
     name?: string;
+    /**
+     * New rules document URL. Omit to keep the current link; an empty string clears it.
+     */
+    rulesDocLink?: string;
     /**
      * New start date. Omit to keep the current start date.
      */
@@ -171,7 +177,7 @@ export type Error = {
     message: string;
 };
 
-export type ErrorCode = 'InternalError' | 'LimitOutOfBounds' | 'InvalidCursor' | 'NotFound' | 'EmptyBody' | 'InvalidBody' | 'AlreadyExists' | 'Conflict' | 'RegistrationClosed' | 'RegistrationUnpaid' | 'InputValidationError' | 'AuthError' | 'CaptchaInvalid';
+export type ErrorCode = 'InternalError' | 'LimitOutOfBounds' | 'InvalidCursor' | 'NotFound' | 'EmptyBody' | 'InvalidBody' | 'AlreadyExists' | 'Conflict' | 'RegistrationClosed' | 'RegistrationNotOpen' | 'RegistrationUnpaid' | 'InputValidationError' | 'AuthError' | 'CaptchaInvalid';
 
 export type Event = {
     allowedTeamSizeRange: Range;
@@ -190,7 +196,7 @@ export type Event = {
     endTime: string;
     readonly id: string;
     /**
-     * A file name that exists in the UI assets to use as the logo.
+     * A URL to the logo image.
      */
     imageName?: string;
     location: Location;
@@ -201,6 +207,10 @@ export type Event = {
      */
     playoffFieldSize?: number | null;
     registrationCloseTime: string;
+    /**
+     * When sign-ups open. Omit or null to open immediately.
+     */
+    registrationOpenTime?: string | null;
     registrationOptions: Array<EventRegistrationOption>;
     rulesDocLink?: string;
     signUpStats: SignUpStats;
