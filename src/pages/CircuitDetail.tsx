@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/BackButton';
 import { AssetImage } from '@/components/AssetImage';
 import { CircuitStandingsCard } from '@/components/CircuitStandingsCard';
+import { PdfEmbed } from '@/components/PdfEmbed';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +24,7 @@ import {
   type CircuitStatus,
 } from '@/hooks/useCircuits';
 import type { Event } from '@/hooks/useEvent';
+import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -126,6 +128,10 @@ function CircuitContent({
 }: CircuitContentProps) {
   const events = circuit.events ?? [];
   const logo = circuit.imageName;
+  // Temporary: cast until `bun run codegen` types `Circuit.rulesDocLink`.
+  const rulesDocLink = (circuit as Circuit & { rulesDocLink?: string })
+    .rulesDocLink;
+  const rulesDocUrl = rulesDocLink ? parseSafeHttpUrl(rulesDocLink) : null;
 
   return (
     <div className="space-y-6">
@@ -185,6 +191,21 @@ function CircuitContent({
           </div>
         )}
       </section>
+
+      {rulesDocUrl ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-primary">Rules</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PdfEmbed
+              src={buildPdfEmbedData(rulesDocUrl.href).embed}
+              title="Circuit Rules"
+              className="h-[50vh]"
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }
