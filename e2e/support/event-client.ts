@@ -1,5 +1,13 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type {
+  Address,
+  EventStatus,
+  GamePhase,
+  GameStatus,
+} from '../../src/api/events';
 import { config } from './config';
+
+export type { EventStatus, GamePhase, GameStatus };
 
 /**
  * Typed HTTP client for the event-registration API.
@@ -19,30 +27,11 @@ import { config } from './config';
  *   409 `Playoff field size must be set before generating the bracket`.
  */
 
-export type EventStatus = 'SETUP' | 'QUALIFYING' | 'PLAYOFFS' | 'FINALIZED';
-export type GamePhase = 'QUALIFYING' | 'PLAYOFF';
-export type GameStatus =
-  | 'SCHEDULED'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
-  | 'FORFEIT'
-  | 'DOUBLE_FORFEIT'
-  | 'CANCELLED'
-  | 'BYE';
-
-export interface EventAddress {
-  street: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-}
-
 export interface ApiEvent {
   id: string;
   version: number;
   name: string;
-  location: { name: string; address: EventAddress };
+  location: { name: string; address: Address };
   timeZone: string;
   startTime: string;
   endTime: string;
@@ -64,6 +53,10 @@ export interface ApiEvent {
   imageName?: string;
   media?: unknown[];
   championTeamId?: string | null;
+  /** Circuit this event belongs to; null/omitted means no circuit. */
+  circuitId?: string | null;
+  /** Placement-to-points table that replaces the circuit default for this event. */
+  circuitPointsOverride?: Record<string, number> | null;
 }
 
 /** The PATCH body: the Event minus every `readOnly` property. */
@@ -237,7 +230,10 @@ export interface EventApiClient {
   getStandings(eventId: string): Promise<ApiStanding[]>;
   getGames(eventId: string): Promise<ApiGame[]>;
   seedQualifyingEvent(teamCount?: number): Promise<QualifyingFixture>;
-  seedFinalizedEvent(teamCount?: number): Promise<FinalizedEventFixture>;
+  seedFinalizedEvent(
+    teamCount?: number,
+    circuit?: { circuitId: string; pointsOverride?: Record<string, number> },
+  ): Promise<FinalizedEventFixture>;
 }
 
 export interface EventApiClientOptions {
@@ -570,7 +566,7 @@ export function createEventClient({
       };
     },
 
-    async seedFinalizedEvent(teamCount = 4) {
+    async seedFinalizedEvent(teamCount = 4, circuit) {
       const qualifying = await client.seedQualifyingEvent(teamCount);
       const eventId = qualifying.event.id;
 
@@ -583,6 +579,15 @@ export function createEventClient({
         throw new Error(
           `Expected event ${eventId} to be PLAYOFFS before finalizing, got ${beforeFinalize.status}`,
         );
+      }
+
+      if (circuit) {
+        await client.patchEvent(eventId, {
+          circuitId: circuit.circuitId,
+          ...(circuit.pointsOverride
+            ? { circuitPointsOverride: circuit.pointsOverride }
+            : {}),
+        });
       }
 
       await client.finalizeEvent(eventId);
