@@ -64,6 +64,20 @@ export type {
 
 const LIVE_REVALIDATE_MS = 5 * 60 * 1000;
 
+// The event PATCH body is the writable Event shape only: `id`, `version`,
+// `signUpStats`, and `championTeamId` are read-only and the OpenAPI validator
+// rejects them.
+export function writableEventOf(event: Event): Event {
+  const {
+    id: _id,
+    version: _version,
+    signUpStats: _signUpStats,
+    championTeamId: _championTeamId,
+    ...writable
+  } = event;
+  return writable as Event;
+}
+
 export function liveRevalidateInterval(eventStatus: Event['status']) {
   return eventStatus === 'QUALIFYING' || eventStatus === 'PLAYOFFS'
     ? LIVE_REVALIDATE_MS

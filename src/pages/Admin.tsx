@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import EventRegistrationTable from '@/components/EventRegistrationTable';
+import { AdminCircuitConsole } from '@/components/AdminCircuitConsole';
 import { AdminEventTeams } from '@/components/AdminEventTeams';
 import { AdminScheduleConsole } from '@/components/AdminScheduleConsole';
 import { AdminTeamsManager } from '@/components/AdminTeamsManager';
@@ -76,6 +77,7 @@ import {
   Shield,
   Trophy,
   UsersRound,
+  Route,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -86,6 +88,7 @@ type AdminTabId =
   | 'event-teams'
   | 'teams'
   | 'schedule'
+  | 'circuits'
   | 'assets'
   | 'articles'
   | 'donations'
@@ -109,6 +112,10 @@ const adminTabGroups: { label: string; tabs: AdminTab[] }[] = [
       { id: 'teams', label: 'Teams', icon: Shield },
       { id: 'schedule', label: 'Schedule & Scores', icon: Trophy },
     ],
+  },
+  {
+    label: 'Circuits',
+    tabs: [{ id: 'circuits', label: 'Circuits', icon: Route }],
   },
   {
     label: 'Content',
@@ -135,6 +142,7 @@ export function AdminPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [eventId, setEventId] = useQueryParamState('event');
+  const [circuitId, setCircuitId] = useQueryParamState('circuit');
   const [donationDateRange, setDonationDateRange] = useState<
     DateRange | undefined
   >(undefined);
@@ -331,6 +339,12 @@ export function AdminPage() {
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>
+            <TabsContent value="circuits" className="mt-0">
+              <AdminCircuitConsole
+                circuitId={circuitId}
+                setCircuitId={setCircuitId}
+              />
             </TabsContent>
             <TabsContent value="assets" className="mt-0">
               <Card>

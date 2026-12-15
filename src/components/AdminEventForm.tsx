@@ -312,6 +312,8 @@ export function AdminEventForm({
       // full replacement, so omitting these would reset them.
       tiebreakers: editData?.tiebreakers,
       playoffFieldSize: editData?.playoffFieldSize ?? null,
+      circuitId: editData?.circuitId ?? null,
+      circuitPointsOverride: editData?.circuitPointsOverride,
     } as Event;
 
     const mutateOptions = {
