@@ -7,7 +7,6 @@ const routeToHeaderMap: Record<string, string> = {
   '/official-rules': 'Official Rules',
   '/our-communities': 'The Alliance',
   '/events': 'Events',
-  '/circuits': 'Circuits',
   '/contact': 'Contact Us',
   '/admin': 'Admin',
   '/mailing-list': 'Mailing List Sign Up',

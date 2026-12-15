@@ -32,7 +32,7 @@ export default function CircuitDetail() {
   return (
     <div className="mx-auto w-full max-w-screen-2xl px-4 py-4 md:px-6 xl:px-8">
       <div className="mb-4">
-        <BackButton to="/circuits">Back to Circuits</BackButton>
+        <BackButton to="/events">Back to Events</BackButton>
       </div>
       {circuitQuery.isLoading ? (
         <CircuitDetailSkeleton />
