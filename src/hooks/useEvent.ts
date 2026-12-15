@@ -171,6 +171,18 @@ export function useTeamColorMap(eventId: string) {
   }, [data]);
 }
 
+export function useAllTeamsColorMap() {
+  const { data } = useGetAllTeams();
+
+  return useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const team of data?.pages.flatMap((page) => page.teams) ?? []) {
+      map.set(team.id, team.colors ?? []);
+    }
+    return map;
+  }, [data]);
+}
+
 export function useGetEventTeams(eventId: string | undefined) {
   return useQuery({
     ...getEventsV1EventIdTeamsOptions({
