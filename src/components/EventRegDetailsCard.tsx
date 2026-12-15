@@ -6,6 +6,7 @@ import { formatMoney } from '@/lib/money';
 import { DateTime } from 'luxon';
 import { Share2, CalendarPlus, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { registrationWindow } from '@/lib/registrationWindow';
 
 interface EventDetailsCardProps {
   event: Event;
@@ -26,6 +27,11 @@ export function EventDetailsCard({
   const byTeamOpt = event.registrationOptions.find(
     (e) => e.registrationType === 'ByTeam',
   );
+
+  // While registration has not opened, the date/time and price are treated as
+  // "not finalized" and hidden; only name, logo, and location are shown.
+  const regWindow = registrationWindow(event);
+  const hideUnfinalized = regWindow === 'not-open';
 
   const googleCalendarUrl = (() => {
     const start = startTime.toUTC().toFormat("yyyyMMdd'T'HHmmss'Z'");
@@ -116,9 +122,11 @@ export function EventDetailsCard({
             <p>
               <strong>Event:</strong> {event.name}
             </p>
-            <p>
-              <strong>Date:</strong> {dateString}
-            </p>
+            {!hideUnfinalized ? (
+              <p>
+                <strong>Date:</strong> {dateString}
+              </p>
+            ) : null}
             <p>
               <strong>Venue:</strong> {event.location.name}
             </p>
@@ -129,13 +137,13 @@ export function EventDetailsCard({
               {event.location.address.city}, {event.location.address.state},{' '}
               {event.location.address.postalCode}
             </p>
-            {byIndividualOpt && (
+            {!hideUnfinalized && byIndividualOpt && (
               <p>
                 <strong>Free Agent Price:</strong>{' '}
                 {formatMoney(byIndividualOpt.price)}
               </p>
             )}
-            {byTeamOpt && (
+            {!hideUnfinalized && byTeamOpt && (
               <p>
                 <strong>Team Price:</strong> {formatMoney(byTeamOpt.price)}
               </p>
@@ -151,24 +159,28 @@ export function EventDetailsCard({
             <Share2 className="mr-2 h-4 w-4" />
             Share
           </Button>
-          <Button variant="outline" className="w-full md:w-auto" asChild>
-            <a
-              href={googleCalendarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <CalendarPlus className="mr-2 h-4 w-4" />
-              Google Calendar
-            </a>
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full md:w-auto"
-            onClick={handleDownloadIcs}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            iCal / Outlook
-          </Button>
+          {!hideUnfinalized ? (
+            <>
+              <Button variant="outline" className="w-full md:w-auto" asChild>
+                <a
+                  href={googleCalendarUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <CalendarPlus className="mr-2 h-4 w-4" />
+                  Google Calendar
+                </a>
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full md:w-auto"
+                onClick={handleDownloadIcs}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                iCal / Outlook
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

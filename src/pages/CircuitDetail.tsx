@@ -205,9 +205,11 @@ function CircuitEventCard({ event }: { event: Event }) {
           >
             {event.name}
           </Link>
-          <div className="text-muted-foreground text-xs">
-            {date.toLocaleString(DateTime.DATE_MED)}
-          </div>
+          {window !== 'not-open' ? (
+            <div className="text-muted-foreground text-xs">
+              {date.toLocaleString(DateTime.DATE_MED)}
+            </div>
+          ) : null}
         </div>
         {state === 'live' ? (
           <LiveBadge className="shrink-0 text-[10px]" />
