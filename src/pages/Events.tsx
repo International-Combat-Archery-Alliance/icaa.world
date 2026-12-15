@@ -297,7 +297,9 @@ function CircuitEventLink({ event }: { event: Event }) {
           {state === 'live' ? <LiveBadge className="shrink-0 text-xs" /> : null}
         </div>
         <div className="text-muted-foreground space-y-0.5 text-sm">
-          <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
+          {window !== 'not-open' ? (
+            <div>{date.toLocaleString(DateTime.DATE_MED)}</div>
+          ) : null}
           <div className="break-words">
             {event.location.address.city}, {event.location.address.state}
           </div>
@@ -400,15 +402,17 @@ function EventCard({ event, className }: { event: Event; className?: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col">
-        <div className="min-h-[3.25rem]">
-          <div>{date.toLocaleString(DateTime.DATE_HUGE)}</div>
-          <div>
-            {date.toLocaleString({
-              ...DateTime.TIME_WITH_SHORT_OFFSET,
-              second: undefined,
-            })}
+        {window !== 'not-open' ? (
+          <div className="min-h-[3.25rem]">
+            <div>{date.toLocaleString(DateTime.DATE_HUGE)}</div>
+            <div>
+              {date.toLocaleString({
+                ...DateTime.TIME_WITH_SHORT_OFFSET,
+                second: undefined,
+              })}
+            </div>
           </div>
-        </div>
+        ) : null}
         {state === 'live' ? <LiveBadge className="mt-2 text-xs" /> : null}
         <Button variant="secondary" asChild className="mt-2">
           <Link to={`/events/${event.id}/event-details`}>

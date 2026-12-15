@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DateTime } from 'luxon';
+import { registrationWindow } from '@/lib/registrationWindow';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type EventsTab = 'upcoming' | 'past';
@@ -66,11 +67,13 @@ const EventsContainer = ({ className }: { className?: string }) => {
               to={`/events/${event.id}/event-details`}
               className="group hover:bg-muted/50 grid gap-1 rounded-lg p-3 transition-colors"
             >
-              <p className="text-muted-foreground text-sm">
-                {DateTime.fromISO(event.startTime, {
-                  zone: event.timeZone,
-                }).toLocaleString(DateTime.DATE_FULL)}
-              </p>
+              {registrationWindow(event) !== 'not-open' ? (
+                <p className="text-muted-foreground text-sm">
+                  {DateTime.fromISO(event.startTime, {
+                    zone: event.timeZone,
+                  }).toLocaleString(DateTime.DATE_FULL)}
+                </p>
+              ) : null}
               <h4 className="group-hover:text-primary font-semibold transition-colors">
                 {event.name}
               </h4>
