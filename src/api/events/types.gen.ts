@@ -76,10 +76,6 @@ export type CircuitCreateRequest = {
     name: string;
     rulesDocLink?: string;
     startDate: string;
-    /**
-     * Initial lifecycle state. Defaults to PLANNED when omitted.
-     */
-    status?: CircuitStatus;
 };
 
 /**
@@ -152,10 +148,6 @@ export type CircuitUpdateRequest = {
      * New start date. Omit to keep the current start date.
      */
     startDate?: string;
-    /**
-     * New lifecycle state. Omit to keep the current status.
-     */
-    status?: CircuitStatus;
     /**
      * Expected circuit version for optimistic concurrency.
      */

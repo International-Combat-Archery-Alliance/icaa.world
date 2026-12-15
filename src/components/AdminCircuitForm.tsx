@@ -21,20 +21,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import {
   useCreateCircuit,
   useGetCircuit,
   useUpdateCircuit,
   type Circuit,
-  type CircuitStatus,
 } from '@/hooks/useCircuits';
 import {
   DEFAULT_CIRCUIT_POINTS,
@@ -67,7 +59,6 @@ const circuitFormSchema = z
     rulesDoc: z
       .string()
       .max(500, 'Rules doc URL must be at most 500 characters.'),
-    status: z.enum(['PLANNED', 'ACTIVE', 'COMPLETED']),
     startDate: z.string().min(1, 'Start date is required.'),
     endDate: z.string().min(1, 'End date is required.'),
     defaultPoints: z
@@ -102,7 +93,6 @@ function defaultCircuitFormValues(): CircuitFormValues {
     description: '',
     logo: '',
     rulesDoc: '',
-    status: 'PLANNED',
     startDate: '',
     endDate: '',
     defaultPoints: DEFAULT_CIRCUIT_POINTS.map((row) => ({ ...row })),
@@ -117,7 +107,6 @@ function circuitToFormValues(circuit: Circuit): CircuitFormValues {
     // Temporary: cast until `bun run codegen` types `Circuit.rulesDocLink`.
     rulesDoc:
       (circuit as Circuit & { rulesDocLink?: string }).rulesDocLink ?? '',
-    status: circuit.status,
     startDate: circuit.startDate.slice(0, 10),
     endDate: circuit.endDate.slice(0, 10),
     defaultPoints: circuitPointsToRows(circuit.defaultPoints),
@@ -179,7 +168,6 @@ export function AdminCircuitForm({
       const body: CircuitCreateBody = {
         name: values.name,
         description: description || undefined,
-        status: values.status,
         startDate: toDateTime(values.startDate),
         endDate: toDateTime(values.endDate),
         defaultPoints,
@@ -208,7 +196,6 @@ export function AdminCircuitForm({
       version: circuit.version,
       name: values.name,
       description,
-      status: values.status,
       startDate: toDateTime(values.startDate),
       endDate: toDateTime(values.endDate),
       defaultPoints,
@@ -252,33 +239,6 @@ export function AdminCircuitForm({
                 <FormLabel>Name</FormLabel>
                 <FormControl>
                   <Input {...field} className="bg-white" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Status</FormLabel>
-                <FormControl>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(value as CircuitStatus)
-                    }
-                    value={field.value}
-                  >
-                    <SelectTrigger className="w-full bg-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="PLANNED">Planned</SelectItem>
-                      <SelectItem value="ACTIVE">Active</SelectItem>
-                      <SelectItem value="COMPLETED">Completed</SelectItem>
-                    </SelectContent>
-                  </Select>
                 </FormControl>
                 <FormMessage />
               </FormItem>
