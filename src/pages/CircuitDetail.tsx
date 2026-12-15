@@ -1,12 +1,11 @@
-import React from 'react';
 import { useTitle } from 'react-use';
 import { DateTime } from 'luxon';
 import { Link, useParams } from 'react-router-dom';
 import { BackButton } from '@/components/BackButton';
 import { AssetImage } from '@/components/AssetImage';
 import { CircuitStandingsCard } from '@/components/CircuitStandingsCard';
+import { LiveBadge } from '@/components/LiveBadge';
 import { PdfEmbed } from '@/components/PdfEmbed';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,6 +23,9 @@ import {
 } from '@/hooks/useCircuits';
 import type { Event } from '@/hooks/useEvent';
 import { buildPdfEmbedData, parseSafeHttpUrl } from '@/lib/embedUtils';
+import { eventDisplayState } from '@/lib/eventState';
+import { formatMoney } from '@/lib/money';
+import { registrationWindow } from '@/lib/registrationWindow';
 
 export default function CircuitDetail() {
   useTitle('Circuit - ICAA');
@@ -66,25 +68,6 @@ export default function CircuitDetail() {
     </div>
   );
 }
-
-type EventStatus = NonNullable<Event['status']>;
-
-const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
-  SETUP: 'Registration',
-  QUALIFYING: 'Qualifying',
-  PLAYOFFS: 'Playoffs',
-  FINALIZED: 'Final',
-};
-
-const EVENT_STATUS_BADGE_VARIANTS: Record<
-  EventStatus,
-  React.ComponentProps<typeof Badge>['variant']
-> = {
-  SETUP: 'outline',
-  QUALIFYING: 'secondary',
-  PLAYOFFS: 'secondary',
-  FINALIZED: 'default',
-};
 
 // Circuit dates are calendar dates stored as ISO date-times; format in UTC so
 // they don't shift to the previous day in western time zones.
@@ -191,32 +174,81 @@ function CircuitContent({
 
 function CircuitEventCard({ event }: { event: Event }) {
   const date = DateTime.fromISO(event.startTime, { zone: event.timeZone });
-  const status = event.status ?? 'SETUP';
+  const state = eventDisplayState(event);
+  const window = registrationWindow(event);
+  const openRegDate = event.registrationOpenTime
+    ? DateTime.fromISO(event.registrationOpenTime, { zone: event.timeZone })
+    : null;
+  const byIndividualOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByIndividual',
+  );
+  const byTeamOpt = event.registrationOptions.find(
+    (e) => e.registrationType === 'ByTeam',
+  );
 
   return (
-    <Link
-      to={`/events/${event.id}/event-details`}
-      className="hover:bg-accent/50 focus-visible:ring-ring/50 flex items-center gap-3 rounded-md border p-3 transition-colors focus-visible:ring-[3px] focus-visible:outline-none"
-    >
-      {event.imageName ? (
-        <AssetImage
-          src={event.imageName}
-          alt={`${event.name} logo`}
-          imageWidth={128}
-          imageFit="scale-down"
-          className="h-10 w-10 shrink-0 rounded object-contain"
-        />
-      ) : null}
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-medium">{event.name}</div>
-        <div className="text-muted-foreground text-xs">
-          {date.toLocaleString(DateTime.DATE_MED)}
+    <div className="hover:bg-accent/50 relative flex flex-col gap-2 rounded-md border p-3 transition-colors">
+      <div className="flex items-center gap-3">
+        {event.imageName ? (
+          <AssetImage
+            src={event.imageName}
+            alt={`${event.name} logo`}
+            imageWidth={128}
+            imageFit="scale-down"
+            className="h-10 w-10 shrink-0 rounded object-contain"
+          />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <Link
+            to={`/events/${event.id}/event-details`}
+            className="focus-visible:ring-ring/50 min-w-0 rounded-sm font-medium break-words after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:outline-none"
+          >
+            {event.name}
+          </Link>
+          <div className="text-muted-foreground text-xs">
+            {date.toLocaleString(DateTime.DATE_MED)}
+          </div>
         </div>
+        {state === 'live' ? (
+          <LiveBadge className="shrink-0 text-[10px]" />
+        ) : null}
       </div>
-      <Badge variant={EVENT_STATUS_BADGE_VARIANTS[status]} className="shrink-0">
-        {EVENT_STATUS_LABELS[status]}
-      </Badge>
-    </Link>
+      {state === 'results' ? (
+        <div className="border-t pt-2">
+          <Button
+            asChild
+            size="sm"
+            variant="secondary"
+            className="relative z-10"
+          >
+            <Link to={`/events/${event.id}/event-details`}>View Results</Link>
+          </Button>
+        </div>
+      ) : state === 'upcoming' &&
+        window === 'open' &&
+        (byIndividualOpt !== undefined || byTeamOpt !== undefined) ? (
+        <div className="flex flex-wrap gap-2 border-t pt-2">
+          {byIndividualOpt !== undefined ? (
+            <Button asChild size="sm" className="relative z-10">
+              <Link to={`/events/${event.id}/register-free-agent`}>
+                Free Agent Sign Up ({formatMoney(byIndividualOpt.price)})
+              </Link>
+            </Button>
+          ) : null}
+          {byTeamOpt !== undefined ? (
+            <Button asChild size="sm" className="relative z-10">
+              <Link to={`/events/${event.id}/register-team`}>
+                Team Sign Up ({formatMoney(byTeamOpt.price)})
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+      ) : state === 'upcoming' && window === 'not-open' && openRegDate ? (
+        <div className="text-muted-foreground border-t pt-2 text-sm">
+          Registration opens {openRegDate.toLocaleString(DateTime.DATE_HUGE)}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

@@ -38,9 +38,7 @@ function TiebreakerTrail({ order }: { order: Event['tiebreakers'] }) {
 }
 
 function recordLabel(row: Standing): string {
-  return row.draws > 0
-    ? `${row.wins}-${row.draws}-${row.losses}`
-    : `${row.wins}-${row.losses}`;
+  return `${row.wins}-${row.draws}-${row.losses}`;
 }
 
 function rankLabel(row: Standing, finalized: boolean): string | number {
@@ -91,7 +89,7 @@ function EventStandingsCard({
                   <TableRow>
                     <TableHead>{finalized ? 'Placement' : 'Rank'}</TableHead>
                     <TableHead>Team</TableHead>
-                    <TableHead>Record</TableHead>
+                    <TableHead>Record (W-T-L)</TableHead>
                     <TableHead>Net Points</TableHead>
                     <TableHead>Points For</TableHead>
                     <TableHead>Points Against</TableHead>
@@ -137,8 +135,13 @@ function EventStandingsCard({
                         {row.teamName}
                       </span>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">
-                      {recordLabel(row)}
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-semibold tabular-nums">
+                        {recordLabel(row)}
+                      </span>
+                      <span className="text-muted-foreground block text-[10px] font-normal">
+                        W-T-L
+                      </span>
                     </span>
                   </div>
                   <div className="text-muted-foreground mt-1.5 grid grid-cols-3 gap-2 pl-7 text-xs">
